@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <link rel="icon" href="data:,">
 <title>路燈</title>
-<meta name="claude:search" content="路燈 is a first-person story game in Traditional Chinese, played in short levels. The player sits behind the wheel of an off-road truck in the rain and follows a yellow truck across a mountain stream three times, keeping to its wake because the murky water hides which parts are deep. Then a pickup slides into a deep pool and the player goes into the cold water after it. Realistic 3D valley, rain, mist, keyboard and touch controls.">
+<meta name="claude:search" content="路燈 is a first-person story game in Traditional Chinese, played in short levels. The player sits behind the wheel of an off-road truck in the rain and follows a yellow truck across a mountain stream three times, keeping to its wake because the murky water hides which parts are deep. Then a pickup slides into a deep pool and the player goes into the cold water after it. In the third level the truck is stuck in soft sand: dig out the wheels, hook up the strap and press the gas lightly. Realistic 3D valley, rain, mist, keyboard and touch controls.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
 :root{--ink:#eef1ec;--dim:#b9c2bd;--deep:#12191a;--paint:#e9b11c;--stop:#e2583e;color-scheme:dark}
@@ -23,7 +23,12 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #veil,#black{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:5}
 #veil{background:radial-gradient(ellipse at center,#0000 22%,#050c0bcc 68%,#030706 100%)}#black{background:#030606;z-index:6}
 #act{position:absolute;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);pointer-events:auto;border:0;border-radius:6px;background:var(--paint);color:#1a1503;font-family:inherit;font-weight:700;font-size:20px;line-height:1;min-height:56px;min-width:150px;padding:0 24px;cursor:pointer;touch-action:manipulation}
-#act[hidden]{display:none}#act:active{background:#f6c23a}#hud.foot #gap{display:none}
+#act[hidden]{display:none}#hud.side #act{left:auto;right:calc(28px + env(safe-area-inset-right));transform:none}#act:active{background:#f6c23a}#hud.foot #gap{display:none}
+#todo{display:inline-block;background:#12191acc;border-radius:6px;padding:6px 12px;font-size:15px;max-width:calc(100% - 60px)}#todo[hidden],#gauge[hidden]{display:none}
+#gauge{position:absolute;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(340px,calc(100% - 48px));background:#12191ae0;border-radius:6px;padding:8px 14px 12px;text-align:center}
+#cue{font-weight:700;font-size:20px;line-height:1.5}#gauge.now #cue{color:#7fd07a}#gauge.over{background:#7e2415f0}
+#pedal{position:relative;height:16px;border-radius:4px;background:#3a4443}#pedal i{position:absolute;left:26%;width:36%;top:0;bottom:0;background:#4f9a4c}#needle{position:absolute;top:-4px;bottom:-4px;width:5px;margin-left:-2px;border-radius:2px;background:#fff}
+#gauge small{display:flex;justify-content:space-between;font-size:13px;color:var(--dim);line-height:1.5}#road{height:5px;border-radius:3px;background:#3a4443;overflow:hidden}#done{height:100%;width:0;background:var(--paint)}
 #panel{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;background:linear-gradient(0deg,#0d1314f5 0%,#0d1314cc 38%,#0d131400 78%);padding:24px max(24px,6vw) calc(28px + env(safe-area-inset-bottom));overflow:auto;transition:opacity .3s}
 #panel[hidden]{display:none}
 #panel>div{width:min(680px,100%);margin-top:auto}
@@ -31,7 +36,7 @@ h1{font-size:clamp(30px,5.4vw,50px);line-height:1.12;margin:0 0 12px;font-weight
 #panel p{margin:0 0 14px;color:var(--dim);font-size:17px}
 button.go{border:0;border-radius:6px;background:var(--paint);color:#1a1503;font-family:inherit;font-weight:700;font-size:19px;line-height:1;min-height:52px;padding:0 32px;cursor:pointer}
 button.go:hover{background:#f6c23a}button:focus-visible{outline:3px solid #fff;outline-offset:3px}
-#back,#skip{border:2px solid var(--dim);border-radius:6px;background:#12191acc;color:var(--ink);font-family:inherit;font-weight:700;font-size:17px;min-height:52px;padding:0 20px;margin-left:8px;cursor:pointer}
+#back,#skip,#skip3{border:2px solid var(--dim);border-radius:6px;background:#12191acc;color:var(--ink);font-family:inherit;font-weight:700;font-size:17px;min-height:52px;padding:0 20px;margin-left:8px;cursor:pointer}
 #keys{margin:14px 0 0!important;font-size:15px!important}
 @media (max-height:440px){h1{font-size:28px;margin-bottom:6px}#panel{padding-bottom:12px}#panel p{margin-bottom:8px;font-size:15px}button.go{min-height:44px}#say{font-size:16px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -42,33 +47,36 @@ button.go:hover{background:#f6c23a}button:focus-visible{outline:3px solid #fff;o
 <div id="veil"></div><div id="black"></div>
 <div id="hud">
   <div id="gap">前車 <b>10</b> 公尺</div>
+  <div id="todo" hidden></div>
+  <div id="gauge" hidden><div id="cue"></div><div id="pedal"><i></i><b id="needle"></b></div><small><span>油門輕</span><span>重</span></small><div id="road"><div id="done"></div></div></div>
   <button id="pause" aria-label="暫停"><i></i><i></i></button>
   <button id="act" hidden></button>
   <div id="say" role="status"><b></b><span></span></div>
 </div>
 <div id="panel" hidden><div>
   <h1></h1><p id="text"></p>
-  <button class="go"></button> <button id="back" hidden>回到溪邊</button> <button id="skip" hidden>從下水開始</button><p id="keys"></p>
+  <button class="go"></button> <button id="back" hidden>回到溪邊</button> <button id="skip" hidden>從下水開始</button> <button id="skip3" hidden>從卡沙開始</button><p id="keys"></p>
 </div></div>
-<script src="partmoor/loading.js"></script>
+<script src="partmoor/loading.js?v=10a34301"></script>
 <script>
 const loading = Partmoor.createLoading({ title: '路燈', first: 'code', text: { slow: '網路有點慢，再等一下', fail: '載入失敗，可能是斷線了', reload: '重新載入' }, steps: {
   code: { at: .05, next: .2, sec: 3, msg: '發動中' }, models: { at: .2, next: .8, sec: 10, msg: '搬石頭' }, build: { at: .8, next: .97, sec: 5, msg: '放水' } } });
 </script>
-<script src="vendor/three.min.js"></script>
-<script src="vendor/GLTFLoader.js"></script>
-<script src="partmoor/input.js"></script>
-<script src="partmoor/pause.js"></script>
-<script src="partmoor/quality.js"></script>
-<script src="partmoor/light.js"></script>
-<script src="partmoor/models.js"></script>
-<script src="partmoor/batch.js"></script>
-<script src="js/level.js"></script>
-<script src="js/drive.js"></script>
-<script src="js/water.js"></script>
-<script src="js/world.js"></script>
-<script src="js/sound.js"></script>
-<script src="js/sink.js"></script>
-<script src="js/main.js"></script>
+<script src="vendor/three.min.js?v=7a7802bf"></script>
+<script src="vendor/GLTFLoader.js?v=bb74c52a"></script>
+<script src="partmoor/input.js?v=305dba40"></script>
+<script src="partmoor/pause.js?v=b30776c0"></script>
+<script src="partmoor/quality.js?v=794ee3fc"></script>
+<script src="partmoor/light.js?v=626b4f7c"></script>
+<script src="partmoor/models.js?v=42253e53"></script>
+<script src="partmoor/batch.js?v=3ac18955"></script>
+<script src="js/level.js?v=4a3cd9a3"></script>
+<script src="js/drive.js?v=44b2c8c8"></script>
+<script src="js/water.js?v=1fa44517"></script>
+<script src="js/world.js?v=e22ffc97"></script>
+<script src="js/sound.js?v=9e1af352"></script>
+<script src="js/sink.js?v=1848d0fb"></script>
+<script src="js/sand.js?v=96060269"></script>
+<script src="js/main.js?v=b408cde3"></script>
 </body>
 </html>

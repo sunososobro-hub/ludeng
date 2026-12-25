@@ -38,7 +38,7 @@
     const roomy = (x, z, r) => Math.abs(x) < 24 && L.KEEP_CLEAR.every(c => Math.hypot(c[0] - x, c[1] - z) > c[2]) && rocks.every(q => Math.hypot(q.x - x, q.z - z) > q.r + r + 5);   // a truck must fit between any two
     const clear = (x, z, m) => L.offWay(x, z) > m && L.DECOYS.every(l => L.offLine(x, z, l) > m - .8);
     for (let i = 0; i < 1500; i++) {                              // loose stones on the dry parts
-      const x = (R() - .5) * 60, z = -25 + R() * 360, h = L.height(x, z); if (h < -.25 || h > 3 || !clear(x, z, 2)) continue;
+      const x = (R() - .5) * 60, z = -25 + R() * 360, h = L.height(x, z); if (h < -.25 || h > 3 || !clear(x, z, 2) || Math.hypot(L.SAND[0] - x, L.SAND[1] - z) < L.SAND[2]) continue;
       const w = h < .2 ? .62 : .95; put(R() < .45 ? 'slate_slab_mid' : 'slate_shard_mid', x, z, h - .05, .7 + R() * 1.3, undefined, w * (.85 + R() * .3));
     }
     for (let i = 0; i < 330; i++) {                               // boulders: dry banks, and a few standing in deep water

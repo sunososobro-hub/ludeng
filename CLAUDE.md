@@ -4,3 +4,4 @@ Read `README.md` first: what each file does and which test to run after which ch
 - `partmoor/` is a copy too: fix shared parts in the partmoor repo, then copy them over.
 - This repo is public. No real photos, names or private details from the true story it is based on.
 - All words the player sees are Traditional Chinese.
+- Every push to `main` deploys and costs quota: batch the work, and run `node tools/stamp.mjs` before pushing.

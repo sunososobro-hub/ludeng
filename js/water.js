@@ -82,12 +82,12 @@
   }
 
   /** Spray thrown up by the wheels */
-  function createSpray(THREE, n = 520) {
+  function createSpray(THREE, n = 520, tint = '.86,.90,.90') {
     const pos = new Float32Array(n * 3).fill(-99), look = new Float32Array(n * 2), v = new Float32Array(n * 3), life = new Float32Array(n), span = new Float32Array(n); let next = 0;
     const g = new THREE.BufferGeometry(), A = new THREE.BufferAttribute(pos, 3), B = new THREE.BufferAttribute(look, 2); g.setAttribute('position', A); g.setAttribute('look', B);
     const u = { uH: { value: 600 } };
     const m = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, vertexShader: 'attribute vec2 look; uniform float uH; varying float vA; void main(){ vA=look.y; vec4 p=modelViewMatrix*vec4(position,1.); gl_PointSize=min(uH*look.x/max(.4,-p.z),uH*.16); gl_Position=projectionMatrix*p; }',
-      fragmentShader: 'varying float vA; void main(){ vec2 d=gl_PointCoord-.5; float a=smoothstep(.5,.05,length(d)); gl_FragColor=vec4(.86,.90,.90,a*vA); }' }));
+      fragmentShader: `varying float vA; void main(){ vec2 d=gl_PointCoord-.5; float a=smoothstep(.5,.05,length(d)); gl_FragColor=vec4(${tint},a*vA); }` }));
     m.frustumCulled = false; m.renderOrder = 1;
     return { mesh: m, u, clear() { life.fill(0); pos.fill(-99); look.fill(0); },
       add(x, y, z, vx, vy, vz, size) { const i = next; next = (next + 1) % n; pos.set([x, y, z], i * 3); v.set([vx, vy, vz], i * 3); life[i] = span[i] = .5 + Math.random() * .45; look[i * 2] = size; },
