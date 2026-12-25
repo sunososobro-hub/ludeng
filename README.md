@@ -42,7 +42,7 @@
 ## 上線
 
 - 網址：[game.jovenven.com/ludeng](https://game.jovenven.com/ludeng)，302 轉到 `ludeng.jovenven.com`。
-- Cloudflare Pages 專案 `ludeng` 接這個 repo，推 `main` 就自動部署，每次用掉一次額度：做完一批再一起推。其他分支推上來也可能建預覽版。
+- Cloudflare Pages 專案 `ludeng` 接這個 repo，推 `main` 就自動部署，每次用掉一次額度：做完一批再一起推。其他分支推上來也可能建預覽版。分支的 commit 寫 `[CF-Pages-Skip]` 可以不建預覽，但之後合進 `main` 那次也會整個被跳過（2026-12-25 遇過）：合併後再推一個沒有這個標記的 commit 才會上線。
 - 推之前跑 `node tools/stamp.mjs`，再用 `--check` 確認。它替每個 `.js` 的網址加版本碼，不然瀏覽器可能拿舊程式配新首頁，遊戲打不開。
 
 水面故意看不出深淺，只能照前車走。想多給一點提示，就調高 `js/water.js` 的 `FORD_HINT`（0 到 1）。
