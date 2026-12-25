@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>跟緊前車，別開進深水</title>
+<meta name="claude:search" content="A first-person driving game level in Traditional Chinese. The player sits behind the wheel of an off-road truck in the rain and follows a yellow truck across a mountain stream three times, keeping to its wake because the murky water hides which parts are deep. Realistic 3D valley, rain, mist, keyboard and touch controls.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{--ink:#eef1ec;--dim:#b9c2bd;--deep:#12191a;--paint:#e9b11c;--stop:#e2583e;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--deep);color:var(--ink);font:16px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+.pm-load{--pm-load-bg:#12191a;--pm-load-bar:#e9b11c}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:10;padding:calc(12px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));opacity:0;transition:opacity .4s}
+#hud.on{opacity:1}
+#gap{display:inline-flex;gap:8px;align-items:baseline;background:#12191acc;border-radius:6px;padding:4px 12px;font-size:15px;font-variant-numeric:tabular-nums}
+#gap b{font-size:20px;color:var(--paint)}#gap.far b{color:var(--stop)}
+#pause{position:absolute;top:calc(12px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));width:44px;height:44px;border:0;border-radius:6px;background:#12191acc;pointer-events:auto;cursor:pointer;display:grid;grid-auto-flow:column;gap:6px;place-content:center}
+#pause i{width:5px;height:16px;background:var(--ink)}
+#say{position:absolute;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:min(560px,calc(100% - 32px));background:#12191ae0;border-radius:6px;padding:9px 16px;font-size:18px;line-height:1.45;opacity:0;transition:opacity .25s}
+#say.on{opacity:1}#say b{color:var(--paint);font-weight:600;margin-right:.7em}#say.warn{background:#7e2415f0}#say.warn b{color:#ffd9cc}
+#panel{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;background:linear-gradient(0deg,#0d1314f5 0%,#0d1314cc 38%,#0d131400 78%);padding:24px max(24px,6vw) calc(28px + env(safe-area-inset-bottom));overflow:auto;transition:opacity .3s}
+#panel[hidden]{display:none}
+#panel>div{width:min(680px,100%);margin-top:auto}
+h1{font-size:clamp(30px,5.4vw,50px);line-height:1.12;margin:0 0 12px;font-weight:800;text-wrap:balance}
+#panel p{margin:0 0 14px;color:var(--dim);font-size:17px}
+button.go{border:0;border-radius:6px;background:var(--paint);color:#1a1503;font-family:inherit;font-weight:700;font-size:19px;line-height:1;min-height:52px;padding:0 32px;cursor:pointer}
+button.go:hover{background:#f6c23a}button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#back{border:2px solid var(--dim);border-radius:6px;background:#12191acc;color:var(--ink);font-family:inherit;font-weight:700;font-size:17px;min-height:52px;padding:0 20px;margin-left:8px;cursor:pointer}
+#keys{margin:14px 0 0!important;font-size:15px!important}
+@media (max-height:440px){h1{font-size:28px;margin-bottom:6px}#panel{padding-bottom:12px}#panel p{margin-bottom:8px;font-size:15px}button.go{min-height:44px}#say{font-size:16px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="hud">
+  <div id="gap">前車 <b>10</b> 公尺</div>
+  <button id="pause" aria-label="暫停"><i></i><i></i></button>
+  <div id="say" role="status"><b></b><span></span></div>
+</div>
+<div id="panel" hidden><div>
+  <h1></h1><p id="text"></p>
+  <button class="go"></button> <button id="back" hidden>回到溪邊</button><p id="keys"></p>
+</div></div>
+<script src="partmoor/loading.js"></script>
+<script>
+const loading = Partmoor.createLoading({ title: '跟緊前車', first: 'code', text: { slow: '網路有點慢，再等一下', fail: '載入失敗，可能是斷線了', reload: '重新載入' }, steps: {
+  code: { at: .05, next: .2, sec: 3, msg: '發動中' }, models: { at: .2, next: .8, sec: 10, msg: '搬石頭' }, build: { at: .8, next: .97, sec: 5, msg: '放水' } } });
+</script>
+<script src="vendor/three.min.js"></script>
+<script src="vendor/GLTFLoader.js"></script>
+<script src="partmoor/input.js"></script>
+<script src="partmoor/pause.js"></script>
+<script src="partmoor/quality.js"></script>
+<script src="partmoor/light.js"></script>
+<script src="partmoor/models.js"></script>
+<script src="partmoor/batch.js"></script>
+<script src="js/level.js"></script>
+<script src="js/drive.js"></script>
+<script src="js/water.js"></script>
+<script src="js/world.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
