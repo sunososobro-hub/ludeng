@@ -179,4 +179,5 @@
   }
   if (q.has('test')) window.test = { sink, toPart2, toPart1, clock: () => clock, me, him, step, show, begin, press, models, renderer, scene, camera, rocks, look, body, say, get mode() { return mode; }, get lost() { return lost; }, set lost(v) { lost = v; }, set bot(f) { G_bot = f; }, draw() { renderer.render(scene, camera); return renderer.info.render; } }; else requestAnimationFrame(frame);
   show(1 / 60); renderer.render(scene, camera); loading.done(); panel('start');
+  if (q.has('info')) later.finally(() => { $('#text').textContent = `模型：R2 ${models.count.r2} 個，內建 ${models.count.local} 個`; });   // ?info shows where the models came from
 })();
