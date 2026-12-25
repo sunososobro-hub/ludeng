@@ -137,7 +137,7 @@
   let G_bot = null;
 
   const nGlass = new THREE.Vector3(0, .386, .923), nWheel = new THREE.Vector3(0, -.49, .87); let clock = 0;
-  const UNDER = { fog: new THREE.Color('#12302a'), near: .1, far: 12 }, DUSK = new THREE.Color('#93a0a2');
+  const UNDER = { fog: new THREE.Color('#12302a'), near: .1, far: 6 }, DUSK = new THREE.Color('#93a0a2');
   function ambience(eye, reach) {                                  // sky, rain, water and what is worth drawing around the eye
     sky.position.copy(eye); rain.u.uC.value.copy(eye); rain.u.uT.value = clock; water.u.uT.value = clock;
     for (const g of slopes.values()) g.visible = part === 2 || g.userData.z > eye.z - 62; for (const g of zones.values()) g.visible = part === 2 ? Math.abs(g.userData.z - eye.z) < 130 : g.userData.z > eye.z - 60 && g.userData.z < eye.z + reach;

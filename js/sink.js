@@ -8,11 +8,10 @@
   const WALK = 3.6, SWIM = 1.55, DRIFT = .42;
   const COLD_TIME = 34;                             // seconds in deep water until the cold wins even if you never reach the door
   const PULLS = 7, BREATH = 24, GRAB_ANGLE = .24, ROPE_PULLS = 13, HANG_DEPTH = -2.15;
-  // Where they stand, [x, z]. The first is the one you see; the rest only ever turn up behind your back.
-  const BELOW = [[-13.4, 225.2], [-11.9, 225.4], [-15.1, 226.2], [-12.7, 223.4], [-14.5, 223.6], [-15.4, 228.6], [-11.6, 227.6], [-14.9, 232.4], [-12.1, 232.6]];
-  const ABOVE = [[-14.4, 224.6], [-16.4, 229.6], [-12.2, 221.6], [-15.6, 221], [-10.4, 219.4], [-13.6, 218], [-7.6, 221.4], [-16.8, 225.4], [-9, 216], [-11.8, 215.2], [-6, 217.6], [-14.6, 214.8], [-4.4, 220]];
-  const NEAREST = 2.1, FIRST_LIGHT = 4.7, ALL = 7.2, GONE = 10.6;
-  const LAST = { x: ABOVE[0][0], z: ABOVE[0][1] };
+  // Where they stand, [x, z]. The first is the one you see; the rest only ever turn up behind your back. They exist under water only.
+  const BELOW = [[-13.4, 224.9], [-11.7, 225.2], [-15.2, 225.9], [-12.7, 223.2], [-14.6, 223.4], [-15.8, 224.4], [-11.1, 223.9], [-14.9, 233.9], [-12.2, 234.1]];
+  const NEAREST = 3.6, FARTHEST = 5.6;                 // metres. Closer than this and you could tell what they are
+  const LOOK_BACK = { x: -14.4, z: 224.6 };
   const SHORE = { x: -18.6, z: 234.5 };             // where they haul you out
 
   /** Colours and poses one person. The model's bones rest with no rotation, so x tips forward, y turns, z swings sideways. */
@@ -38,7 +37,7 @@
       car.position.set(CAR.x, CAR.y, CAR.z); car.rotation.set(CAR.pitch, CAR.yaw, CAR.roll); scene.add(car);
       driver = models.driver; head = dress(THREE, driver, { shirt: '#7a3b22', pants: '#23282c', skin: '#c9b3a6', hair: '#15110e' }, { thL: [-1.45, 0, 0], thR: [-1.45, 0, 0], knL: [.55, 0, 0], knR: [.55, 0, 0], spine: [.10, 0, 0], shL: [-.75, 0, .35], shR: [-.75, 0, -.35], elL: [-.35, 0, 0], elR: [-.35, 0, 0] }).head;
       driver.scale.setScalar(.88); driver.position.set(.40, .02, .13); car.add(driver);
-      faces = createFaces(THREE, models.figure); for (let i = 0; i < Math.max(BELOW.length, ABOVE.length); i++) { const g = faces.make(i); scene.add(g); crowd.push(g); }
+      faces = createFaces(THREE, models.figure); for (let i = 0; i < BELOW.length; i++) { const g = faces.make(i); scene.add(g); crowd.push(g); }
       for (const [n, x, z, y] of [['crate_tool_mid', -11.6, 226.6, -1.5], ['duffel_bag_mid', -15, 227.4, -2.1]]) { const g = models[n]; g.userData.at = [x, y, z]; scene.add(g); gear.push(g); }
       rope = new THREE.Group(); const mat = new THREE.MeshStandardMaterial({ color: '#d9a514', roughness: .8, emissive: '#5a4204', emissiveIntensity: .5 }), pts = Array.from({ length: 14 }, (_, i) => new THREE.Vector3(Math.sin(i * .55) * .05, i * .42, Math.cos(i * .4) * .05));
       rope.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, .017, 7), mat)); const loop = new THREE.Mesh(new THREE.TorusGeometry(.12, .018, 10, 36), mat); loop.scale.y = 1.35; loop.position.y = -.16; rope.add(loop); scene.add(rope);
@@ -105,8 +104,8 @@
       } else if (s.beat === 'out') {
         s.muffle = 0; const y = L.height(s.x, s.z) + .46; s.y += (y - s.y) * Math.min(1, dt * 3); s.cold = Math.max(.25, s.cold - dt * .05);
         if (s.t < 9 && (gasp -= dt) < 0) { gasp = 1.25; sound.breath(.5, .7); }
-        const to = Math.atan2(LAST.x + .9 - s.x, LAST.z - s.z), d = Math.atan2(Math.sin(to - s.yaw), Math.cos(to - s.yaw)); s.yaw += d * Math.min(1, dt * 1.1); s.pitch += (.02 - s.pitch) * Math.min(1, dt * 1.1);   // you look back at the water
-        if (s.t > 1) once('o1', '他沒事！車上的都上來了！', false, 3.6, '岸上'); if (s.t > 5.8) once('o2', '……那水裡那個是誰？', false, 1.6, '我'); if (s.t > 8) once('o3', '……不只一個。', false, 2.8, '我'); if (s.t > 13) { set('end'); onEnd(); }
+        const to = Math.atan2(LOOK_BACK.x + .9 - s.x, LOOK_BACK.z - s.z), d = Math.atan2(Math.sin(to - s.yaw), Math.cos(to - s.yaw)); s.yaw += d * Math.min(1, dt * 1.1); s.pitch += (.02 - s.pitch) * Math.min(1, dt * 1.1);   // you look back at the water
+        if (s.t > 1) once('o1', '他沒事！車上的都上來了！', false, 3.6, '岸上'); if (s.t > 5.6) once('o2', '……水裡有東西。', false, 2.4, '我'); if (s.t > 8.6) once('o3', '什麼東西？沒有啊。', false, 2.8, '岸上'); if (s.t > 13) { set('end'); onEnd(); }
       }
       s.black = s.beat === 'end' ? 0 : Math.max(0, s.black - dt * .7);
     }
@@ -117,16 +116,18 @@
       camera.position.set(s.x, s.y + bob, s.z); camera.rotation.set(s.pitch + (Math.random() - .5) * shiver, s.yaw + Math.PI + (Math.random() - .5) * shiver, s.beat === 'under' ? Math.sin(time * .5) * .09 : s.beat === 'out' ? .10 * (1 - smooth(1, 6, s.t)) : 0, 'YXZ');
       car.position.y = CAR.y + Math.sin(time * 1.1) * .025; car.rotation.z = CAR.roll + Math.sin(time * .8) * .012; if (door) door.rotation.y = -doorTurn; if (head) head.rotation.y += ((s.beat === 'door' ? 1.15 : s.beat === 'bank' ? .5 + Math.sin(time * 1.7) * .4 : .2) - head.rotation.y) * Math.min(1, dt * 4);
       for (const [i, g] of gear.entries()) { const [x, y, z] = g.userData.at, t = s.beat === 'under' ? s.t : 0; g.position.set(x + Math.sin(time * .5 + i) * .1, Math.max(L.height(x, z) + .1, y - t * .035), z); g.rotation.set(.5 + time * .05, i + time * .07, .4); }
-      const blink = time % .9 < .5, flicker = s.beat === 'out' ? (s.t < 4.4 ? 1 : s.t < FIRST_LIGHT ? 0 : s.t < ALL - .5 ? 1 : s.t < ALL ? 0 : s.t < GONE - .3 ? 1 : 0) : 1; if (lampOn !== !!flicker && s.beat === 'out') sound.burst(.05, 3000, .06); lampOn = !!flicker;
+      const blink = time % .9 < .5, flicker = s.beat === 'out' ? (s.t < 5 ? 1 : s.t < 5.3 ? 0 : s.t < 8 ? 1 : 0) : 1; if (lampOn !== !!flicker && s.beat === 'out') sound.burst(.05, 3000, .06); lampOn = !!flicker;
       for (const [m, n] of lamps) m.emissiveIntensity = flicker * (n === 'Indicator' ? (blink ? 2.2 : .05) : n === 'Headlight' ? 1.6 : 1.2);
       // it stands there only while nobody could be sure of it
       faces.turn(time);
-      if (s.beat === 'under') crowd.forEach((g, i) => {      // they come closer, and there are more of them, only while you look away
-        const at = g.userData.at; if (!at || !BELOW[i]) { g.visible = false; return; } const dx = at[0] - s.x, dz = at[1] - s.z, n = Math.hypot(dx, dz), seen = Math.cos(s.yaw - Math.atan2(dx, dz)) > .30;
-        if (i ? !seen && s.t > 3.5 + i * .55 : s.t > 1.6) g.visible = true;
-        if (g.visible && !seen && s.t > 4 && n > NEAREST + i * .17) { at[0] -= dx / n * dt * .7; at[1] -= dz / n * dt * .7; }
-        g.position.set(at[0], Math.max(L.height(at[0], at[1]), HANG_DEPTH - 1.36), at[1]); g.rotation.set(0, Math.atan2(-dx, -dz), Math.sin(time * .6 + i * 2) * .035);
-      }); else if (s.beat === 'out') crowd.forEach((g, i) => { const p = ABOVE[i]; g.visible = s.t < GONE && s.t > (i ? ALL : FIRST_LIGHT); g.position.set(p[0], -.62 - (i * 7 % 5) * .11, p[1]); g.rotation.set(0, Math.atan2(s.x - p[0], s.z - p[1]), 0); });
+      if (s.beat === 'under' || s.beat === 'rope' && s.y < -.1) crowd.forEach((g, i) => {      // closer, and more of them, only while you look away; stare at one and it backs off into the murk
+        const at = g.userData.at, dx = at[0] - s.x, dz = at[1] - s.z, n = Math.hypot(dx, dz), look = Math.cos(s.yaw - Math.atan2(dx, dz)), seen = look > .30;
+        if (s.beat === 'under') {
+          if (i ? !seen && s.t > 3.5 + i * .55 : s.t > 1.6) g.visible = true;
+          const go = !g.visible || s.t < 4 ? 0 : !seen && n > NEAREST + i % 4 * .3 ? -.7 : look > .93 && n < FARTHEST ? .45 : 0; if (go) { const x = at[0] + dx / n * dt * go, z = at[1] + dz / n * dt * go; if (go < 0 || L.height(x, z) < -2.6) { at[0] = x; at[1] = z; } }
+        }
+        g.position.set(at[0], Math.max(L.height(at[0], at[1]), HANG_DEPTH - 1.36) + (i % 3 === 2 ? .18 + Math.sin(time * .5 + i) * .08 : 0), at[1]); g.rotation.set(0, Math.atan2(-dx, -dz) + (faces.turned[i] ? 2.7 : 0) + Math.sin(time * .3 + i) * .06, Math.sin(time * .6 + i * 2) * .04);
+      });
       else if (s.beat !== 'lost') for (const g of crowd) g.visible = false;
       if (bubbles.visible) { const p = bubbles.geometry.attributes.position; for (let i = 0; i < p.count; i++) { let y = p.getY(i) + dt * (.12 + i % 7 * .03); if (y > 3.5) y -= 7; p.setY(i, y); } p.needsUpdate = true; bubbles.position.set(s.x, Math.min(s.y, -3.6), s.z); }
       if (s.muffle > .3 && s.beat !== 'rope' && (beatHeart -= dt) < 0) { beatHeart = s.beat === 'under' ? mix(1.25, .8, s.breath) : .8; sound.heart(); }
