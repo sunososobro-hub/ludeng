@@ -6,3 +6,4 @@ Read `README.md` first: what each file does and which test to run after which ch
 - All words the player sees are Traditional Chinese.
 - Every push to `main` deploys and costs quota: batch the work, and run `node tools/stamp.mjs` before pushing.
 - Every feature must play well on a computer, an upright phone and a sideways phone. Check all three (`test/phone.mjs`) before pushing.
+- Shared parts first: before building anything, read https://github.com/sunososobro-hub/partmoor/blob/main/PARTS.md (code parts, and how to find models, textures and sounds in meshmoor). Use what is there; if it falls short, extend it there and come back; if other games could use it, make it a shared part. Only what this game alone needs is written here; when it is the same kind of thing as a shared part, leave one line in the PR or commit: `自己寫 <part>：<why>`. Do not rewrite old working code for this.
