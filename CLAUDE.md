@@ -4,6 +4,7 @@ Read `README.md` first: what each file does and which test to run after which ch
 - `partmoor/` is a copy too: fix shared parts in the partmoor repo, then copy them over.
 - This repo is public. No real photos, names or private details from the true story it is based on.
 - All words the player sees are Traditional Chinese.
+- Play counts are already in: the `count.js` line in `index.html` is all of it. End of the chapter calls `window.gameStats?.event('end', 'win')`. Do not build another counter.
 - Automatic deploys are off: pushing to `main` does not go live. Deploy by hand only when the owner says so (README 「上線」); each one costs quota. Run `node tools/stamp.mjs` before pushing.
 - Changing only how it feels (speeds, breath, reach, button place)? Edit `tuning.json` alone and push with `[CF-Pages-Skip]`: no deploy needed. Steps in README 「調手感」.
 - Every feature must play well on a computer, an upright phone and a sideways phone. Check all three (`test/phone.mjs`) before pushing.

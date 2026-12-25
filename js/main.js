@@ -52,6 +52,7 @@
 
   // --- state
   const me = D.createPlayer(), him = D.createLead(), sound = createSound(), pause = P.createPause({ audio: () => sound.context, onChange: p => { if (p && mode === 'drive') { timing?.frame(null); panel('pause'); } } });
+  const tell = (name, label) => window.gameStats?.event(name, label);   // 匿名統計，沒載到就算了
   let part = 1, level = 0, mode = 'start', time = 0, lost = 0, tries = 0, crossing = -1, stallT = 0, splash = 0, look = { x: 0, y: 0, idle: 9, dx: 0, dy: 0 }, shake = 0, wetBefore = false, zoneShown = '';
   const said = new Set(), body = { a: { y: 0, p: 0, r: 0, vy: 0, vp: 0, vr: 0 }, b: { y: 0, p: 0, r: 0, vy: 0, vp: 0, vr: 0 } };
 
@@ -89,7 +90,7 @@
   }
   function setAct(t) { const b = $('#act'); if (b.textContent !== t) b.textContent = t; if (b.hidden !== !t) b.hidden = !t; }
   // --- level 1-2
-  const sink = createSink({ THREE, scene, camera, mist, lead, mine, water, spray, sound, say, look, rocks, glow, onEnd() { mode = 'end2'; panel('end2'); }, onLost() { mode = 'under'; panel('under'); },
+  const sink = createSink({ THREE, scene, camera, mist, lead, mine, water, spray, sound, say, look, rocks, glow, onEnd() { mode = 'end2'; tell('level', '上岸'); panel('end2'); }, onLost() { mode = 'under'; panel('under'); },
     ui: { touch: () => device.touch, act: setAct, veil(v, b) { $('#veil').style.opacity = v.toFixed(2); $('#black').style.opacity = b.toFixed(2); } } });
   const later = Promise.all(World.LATER.map(async n => { m[n] = await models.load(n); })).then(() => { sink.build(m); });
   async function toPart2() {
@@ -101,7 +102,7 @@
   }
   // --- level 1-3
   const settleBoth = () => { settle(him, body.a, lead, shade[0], show.dt || 1 / 60); settle(me, body.b, mine, shade[1], show.dt || 1 / 60); };
-  const sand = createSand({ THREE, scene, camera, lead, mine, me, him, bodyMe: body.b, bodyHim: body.a, sound, say, look, rocks, onEnd() { mode = 'end3'; TEXT.end3.p = `第一章，完。${digs ? `陷到底 ${digs} 次，最後還是出來了。` : '一次都沒陷到底。'}`; panel('end3'); }, onLost() { mode = 'dug'; digs++; panel('dug'); },
+  const sand = createSand({ THREE, scene, camera, lead, mine, me, him, bodyMe: body.b, bodyHim: body.a, sound, say, look, rocks, onEnd() { mode = 'end3'; tell('end', 'win'); TEXT.end3.p = `第一章，完。${digs ? `陷到底 ${digs} 次，最後還是出來了。` : '一次都沒陷到底。'}`; panel('end3'); }, onLost() { mode = 'dug'; digs++; panel('dug'); },
     ui: { act: setAct, touch: () => device.touch, black(b) { $('#black').style.opacity = b.toFixed(2); },
       cab(on) { mine.outside(!on); if (on) seat.add(camera); else scene.add(camera); },
       gauge(g) { const e = $('#gauge'); if (e.hidden !== !g) e.hidden = !g; if (!g) return; $('#needle').style.left = (g.pedal * 100).toFixed(1) + '%'; $('#done').style.width = (g.out * 100).toFixed(1) + '%'; const t = g.zone === 'over' ? '太重，放掉！' : g.wait ? '等繩子拉緊' : g.pulling ? '拉！輕踩' : '放掉，等一下', c = g.zone === 'over' ? 'over' : g.pulling && !g.wait ? 'now' : ''; const w = $('#cue'); if (w.textContent !== t) w.textContent = t; if (e.className !== c) e.className = c; },
@@ -157,7 +158,7 @@
     idle = Math.abs(me.v) > .4 ? 0 : idle + dt; if (idle > 9) { idle = 0; say(device.touch ? '左手拇指往上推就會走。卡住就按暫停，選「回到溪邊」。' : '按 W 往前開。卡住就按 R，回到溪邊重來。', false, 6); }
     if (me.flood > .1 && !me.dead) once('deep', '太深了，快倒車！', true, 2.5); else if (me.flood === 0) said.delete('deep');
     if (me.dead) { mode = 'stall'; tries++; stallT = 0; sound.burst(.6, 500, 1.2); $('#say').className = ''; }
-    else if (me.z > FINISH_Z) { mode = 'end'; TEXT.end.p = `三段水都過了，花了 ${Math.round(time)} 秒${tries ? `，熄火 ${tries} 次` : '，一次都沒熄火'}。`; say('好，都過來了。'); setTimeout(() => mode === 'end' && panel('end'), 1800); }
+    else if (me.z > FINISH_Z) { mode = 'end'; tell('level', '過溪'); TEXT.end.p = `三段水都過了，花了 ${Math.round(time)} 秒${tries ? `，熄火 ${tries} 次` : '，一次都沒熄火'}。`; say('好，都過來了。'); setTimeout(() => mode === 'end' && panel('end'), 1800); }
   }
   let G_bot = null;
 
