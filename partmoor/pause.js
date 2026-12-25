@@ -1,4 +1,4 @@
-/* partmoor 0.4.0 pause | Apache-2.0 | https://github.com/sunososobro-hub/partmoor | built from src/, do not edit */
+/* partmoor 0.5.0 pause | Apache-2.0 | https://github.com/sunososobro-hub/partmoor | built from src/, do not edit */
 (() => {
 'use strict';
 /* One place that knows whether the game is paused, and why. Several reasons can hold it at once (menu + tab hidden).
@@ -55,5 +55,5 @@ function createClock(maxStep = 0.05) {
 
 const P = globalThis.Partmoor ??= { parts: {} };
 Object.assign(P, { createPause, createClock });
-P.parts.pause = '0.4.0';
+P.parts.pause = '0.5.0';
 })();

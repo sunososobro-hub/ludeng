@@ -19,7 +19,8 @@
 | `partmoor/` | 共用零件的複製品，不要在這裡改。直拿橫拿、視角、點一下、按鈕位置都在裡面；`fingers.mjs` 是測試用的手指 |
 
 - **模型都在 [meshmoor](https://github.com/sunososobro-hub/meshmoor)，從 R2 下載，不要在這裡做模型。** 要換模型：在 meshmoor 改、推，再把它的 `games/ludeng/version.json` 換成新 commit，遊戲不用重新部署。
-- 網址加 `?info`，開場畫面會寫模型從 R2 還是內建來的。
+- 網址加 `?info`，開場畫面會寫模型從 R2 還是內建來的。暫停畫面還會多一顆「複製效能紀錄」，哪裡卡一貼就知道。
+- 載入畫面收掉前，`warmup` 會先把貼圖和材質備好（1-2 的在黑畫面時做）。新東西要在那之前放進場景，不要玩到一半才做。
 - `models/` 是抓不到 R2 時用的備份。meshmoor 改過後跑 `node tools/sync-models.mjs <meshmoor 資料夾>` 更新。
 - 水裡那九個人、皮卡駕駛、救命繩：meshmoor 的 `tools/drowned/build.mjs`。他們只在水裡出現，故意看不清楚。
 - 改了關卡或開車手感：`node test/bots.js`。跟車要過得去，亂猜要熄火。

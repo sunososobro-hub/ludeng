@@ -36,7 +36,7 @@ h1{font-size:clamp(30px,5.4vw,50px);line-height:1.12;margin:0 0 12px;font-weight
 #panel p{margin:0 0 14px;color:var(--dim);font-size:17px}
 button.go{border:0;border-radius:6px;background:var(--paint);color:#1a1503;font-family:inherit;font-weight:700;font-size:19px;line-height:1;min-height:52px;padding:0 32px;cursor:pointer}
 button.go:hover{background:#f6c23a}button:focus-visible{outline:3px solid #fff;outline-offset:3px}
-#back,#skip,#skip3{border:2px solid var(--dim);border-radius:6px;background:#12191acc;color:var(--ink);font-family:inherit;font-weight:700;font-size:17px;min-height:52px;padding:0 20px;margin-left:8px;cursor:pointer}
+#back,#skip,#skip3,#perf{border:2px solid var(--dim);border-radius:6px;background:#12191acc;color:var(--ink);font-family:inherit;font-weight:700;font-size:17px;min-height:52px;padding:0 20px;margin-left:8px;cursor:pointer}
 #keys{margin:14px 0 0!important;font-size:15px!important}
 /* below this width the gauge would lie under the button: it goes above, so that the button stays put under the thumb */
 @media (max-width:790px){#gauge{bottom:calc(168px + env(safe-area-inset-bottom))}}
@@ -57,24 +57,29 @@ button.go:hover{background:#f6c23a}button:focus-visible{outline:3px solid #fff;o
 </div>
 <div id="panel" hidden><div>
   <h1></h1><p id="text"></p>
-  <button class="go"></button> <button id="back" hidden>回到溪邊</button> <button id="skip" hidden>從下水開始</button> <button id="skip3" hidden>從卡沙開始</button><p id="keys"></p>
+  <button class="go"></button> <button id="back" hidden>回到溪邊</button> <button id="skip" hidden>從下水開始</button> <button id="skip3" hidden>從卡沙開始</button> <button id="perf" hidden>複製效能紀錄</button><p id="keys"></p>
 </div></div>
-<script src="partmoor/loading.js?v=3247f290"></script>
+<script src="partmoor/loading.js?v=6d0b8bac"></script>
 <script>
 const loading = Partmoor.createLoading({ title: '路燈', first: 'code', text: { slow: '網路有點慢，再等一下', fail: '載入失敗，可能是斷線了', reload: '重新載入' }, steps: {
   code: { at: .05, next: .2, sec: 3, msg: '發動中' }, models: { at: .2, next: .8, sec: 10, msg: '搬石頭' }, build: { at: .8, next: .97, sec: 5, msg: '放水' } } });
 </script>
 <script src="vendor/three.min.js?v=7a7802bf"></script>
 <script src="vendor/GLTFLoader.js?v=bb74c52a"></script>
-<script src="partmoor/input.js?v=bd906149"></script>
-<script src="partmoor/buttons.js?v=b6a86a87"></script>
-<script src="partmoor/screen.js?v=7a3d1678"></script>
-<script src="partmoor/config.js?v=da9ea166"></script>
-<script src="partmoor/pause.js?v=b3610af8"></script>
-<script src="partmoor/quality.js?v=137e0763"></script>
-<script src="partmoor/light.js?v=e82959d7"></script>
-<script src="partmoor/models.js?v=e2829cae"></script>
-<script src="partmoor/batch.js?v=35f1ea4f"></script>
+<script src="partmoor/input.js?v=b23afde4"></script>
+<script src="partmoor/buttons.js?v=4c55f979"></script>
+<script src="partmoor/screen.js?v=64ca8d82"></script>
+<script src="partmoor/config.js?v=862e1f75"></script>
+<script src="partmoor/pause.js?v=58a2c43d"></script>
+<script src="partmoor/quality.js?v=43c3ff71"></script>
+<script src="partmoor/light.js?v=838c5921"></script>
+<script src="partmoor/models.js?v=0b61175b"></script>
+<script src="partmoor/batch.js?v=610bed44"></script>
+<script src="partmoor/save.js?v=2fadf534"></script>
+<script src="partmoor/loop.js?v=9fc00c23"></script>
+<script src="partmoor/warmup.js?v=e8eff5d6"></script>
+<script src="partmoor/timing.js?v=778590c3"></script>
+<script src="partmoor/share.js?v=3aef1fbf"></script>
 <script src="js/level.js?v=4a3cd9a3"></script>
 <script src="js/tune.js?v=c809a811"></script>
 <script src="js/drive.js?v=1e8f6014"></script>
@@ -83,6 +88,6 @@ const loading = Partmoor.createLoading({ title: '路燈', first: 'code', text: {
 <script src="js/sound.js?v=9e1af352"></script>
 <script src="js/sink.js?v=49500821"></script>
 <script src="js/sand.js?v=9210ccdf"></script>
-<script src="js/main.js?v=9e12d49a"></script>
+<script src="js/main.js?v=f4ba43ee"></script>
 </body>
 </html>
