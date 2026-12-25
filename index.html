@@ -22,8 +22,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #say.on{opacity:1}#say b{color:var(--paint);font-weight:600;margin-right:.7em}#say.warn{background:#7e2415f0}#say.warn b{color:#ffd9cc}
 #veil,#black{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:5}
 #veil{background:radial-gradient(ellipse at center,#0000 22%,#050c0bcc 68%,#030706 100%)}#black{background:#030606;z-index:6}
-#act{position:absolute;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);pointer-events:auto;border:0;border-radius:6px;background:var(--paint);color:#1a1503;font-family:inherit;font-weight:700;font-size:20px;line-height:1;min-height:56px;min-width:150px;padding:0 24px;cursor:pointer;touch-action:manipulation}
-#act[hidden]{display:none}#hud.side #act{left:auto;right:calc(28px + env(safe-area-inset-right));transform:none}#act:active{background:#f6c23a}#hud.foot #gap{display:none}
+#act{pointer-events:auto;border:0;border-radius:6px;background:var(--paint);color:#1a1503;font-family:inherit;font-weight:700;font-size:20px;line-height:1;min-height:56px;min-width:150px;padding:0 24px;cursor:pointer;touch-action:manipulation}
+#act[hidden]{display:none}#act:active{background:#f6c23a}#hud.foot #gap{display:none}
 #todo{display:inline-block;background:#12191acc;border-radius:6px;padding:6px 12px;font-size:15px;max-width:calc(100% - 60px)}#todo[hidden],#gauge[hidden]{display:none}
 #gauge{position:absolute;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(340px,calc(100% - 48px));background:#12191ae0;border-radius:6px;padding:8px 14px 12px;text-align:center}
 #cue{font-weight:700;font-size:20px;line-height:1.5}#gauge.now #cue{color:#7fd07a}#gauge.over{background:#7e2415f0}
@@ -38,7 +38,8 @@ button.go{border:0;border-radius:6px;background:var(--paint);color:#1a1503;font-
 button.go:hover{background:#f6c23a}button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #back,#skip,#skip3{border:2px solid var(--dim);border-radius:6px;background:#12191acc;color:var(--ink);font-family:inherit;font-weight:700;font-size:17px;min-height:52px;padding:0 20px;margin-left:8px;cursor:pointer}
 #keys{margin:14px 0 0!important;font-size:15px!important}
-@media (max-width:600px){#gauge{bottom:calc(168px + env(safe-area-inset-bottom))}}
+/* below this width the gauge would lie under the button: it goes above, so that the button stays put under the thumb */
+@media (max-width:790px){#gauge{bottom:calc(168px + env(safe-area-inset-bottom))}}
 @media (max-height:440px){h1{font-size:28px;margin-bottom:6px}#panel{padding-bottom:12px}#panel p{margin-bottom:8px;font-size:15px}button.go{min-height:44px}#say{font-size:16px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -58,19 +59,21 @@ button.go:hover{background:#f6c23a}button:focus-visible{outline:3px solid #fff;o
   <h1></h1><p id="text"></p>
   <button class="go"></button> <button id="back" hidden>回到溪邊</button> <button id="skip" hidden>從下水開始</button> <button id="skip3" hidden>從卡沙開始</button><p id="keys"></p>
 </div></div>
-<script src="partmoor/loading.js?v=10a34301"></script>
+<script src="partmoor/loading.js?v=3b927980"></script>
 <script>
 const loading = Partmoor.createLoading({ title: '路燈', first: 'code', text: { slow: '網路有點慢，再等一下', fail: '載入失敗，可能是斷線了', reload: '重新載入' }, steps: {
   code: { at: .05, next: .2, sec: 3, msg: '發動中' }, models: { at: .2, next: .8, sec: 10, msg: '搬石頭' }, build: { at: .8, next: .97, sec: 5, msg: '放水' } } });
 </script>
 <script src="vendor/three.min.js?v=7a7802bf"></script>
 <script src="vendor/GLTFLoader.js?v=bb74c52a"></script>
-<script src="partmoor/input.js?v=305dba40"></script>
-<script src="partmoor/pause.js?v=b30776c0"></script>
-<script src="partmoor/quality.js?v=794ee3fc"></script>
-<script src="partmoor/light.js?v=626b4f7c"></script>
-<script src="partmoor/models.js?v=42253e53"></script>
-<script src="partmoor/batch.js?v=3ac18955"></script>
+<script src="partmoor/input.js?v=6badb9c8"></script>
+<script src="partmoor/buttons.js?v=020ada71"></script>
+<script src="partmoor/screen.js?v=aeea41f3"></script>
+<script src="partmoor/pause.js?v=4d5e088c"></script>
+<script src="partmoor/quality.js?v=5ed6a7f3"></script>
+<script src="partmoor/light.js?v=38b6fe0d"></script>
+<script src="partmoor/models.js?v=9d6e21c9"></script>
+<script src="partmoor/batch.js?v=b70a2d8c"></script>
 <script src="js/level.js?v=4a3cd9a3"></script>
 <script src="js/drive.js?v=44b2c8c8"></script>
 <script src="js/water.js?v=1fa44517"></script>
@@ -78,6 +81,6 @@ const loading = Partmoor.createLoading({ title: '路燈', first: 'code', text: {
 <script src="js/sound.js?v=9e1af352"></script>
 <script src="js/sink.js?v=f87ae835"></script>
 <script src="js/sand.js?v=15252b7c"></script>
-<script src="js/main.js?v=98c55ee6"></script>
+<script src="js/main.js?v=d020efac"></script>
 </body>
 </html>

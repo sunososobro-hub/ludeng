@@ -63,9 +63,10 @@
     end2: { h: '上岸了', p: '要不是那條繩子，先沉下去的會是你。', go: '繼續' },
     dug: { h: '陷到底了', p: '輪子整個埋進沙裡。輕輕踩就好，空轉只會越挖越深。', go: '再一次' },
     end3: { h: '出來了', p: '', go: '從頭再來' } };
-  let touch = matchMedia('(pointer:coarse)').matches;
+  const device = P.createScreen({ onChange() { resize(); thumb(); } });   // computer, upright phone or sideways phone; also told when the phone is turned
+  const button = P.placeAction($('#act'), { side: 'center', right: 28, bottom: 92, avoid: [$('#gauge'), $('#say')] }), thumb = () => { button.side = part === 3 || part === 2 && device.touch ? 'right' : 'center'; };
   function panel(name) { const t = TEXT[name]; $('#panel').hidden = !t; $('#hud').classList.toggle('on', !t); if (!t) return; $('#panel h1').textContent = t.h; $('#text').textContent = t.p; $('#text').hidden = !t.p; $('.go').textContent = t.go; $('#back').hidden = name !== 'pause' || part > 1; $('#skip').hidden = name !== 'start' || !seen('1-2'); $('#skip3').hidden = name !== 'start' || !seen('1-3');
-    $('#keys').textContent = !t.keys ? '' : part > 1 ? (touch ? '左手滑動走路，在車上往前推是油門。右手滑動看旁邊，黃色按鈕是動作。' : 'W A S D 走路，在車上 W 是油門。拖曳滑鼠看旁邊，空白鍵是動作。') : touch ? '左手拇指按住滑動：往前是油門，往後倒車，左右轉彎。右手滑動看旁邊。' : 'W 油門、S 倒車、A D 轉彎，方向鍵也可以，R 回到溪邊。按住滑鼠拖曳看旁邊。'; $('.go').focus({ preventScroll: true }); }
+    $('#keys').textContent = !t.keys ? '' : part > 1 ? (device.touch ? '左手滑動走路，在車上往前推是油門。右手滑動看旁邊，黃色按鈕是動作。' : 'W A S D 走路，在車上 W 是油門。拖曳滑鼠看旁邊，空白鍵是動作。') : device.touch ? '左手拇指按住滑動：往前是油門，往後倒車，左右轉彎。右手滑動看旁邊。' : 'W 油門、S 倒車、A D 轉彎，方向鍵也可以，R 回到溪邊。按住滑鼠拖曳看旁邊。'; $('.go').focus({ preventScroll: true }); }
   const seen = n => { try { return localStorage.getItem('ludeng-' + n) === '1'; } catch { return false; } }, reached = n => { try { localStorage.setItem('ludeng-' + n, '1'); } catch { /* only a shortcut */ } };
   let sayTimer = 0, idle = 0;
   function say(text, warn = false, sec = 4.2, who = '前車') { if (!text) { $('#say').className = ''; sayTimer = 0; return; } $('#say b').textContent = warn ? '危險' : who; $('#say span').textContent = text; $('#say').className = warn ? 'on warn' : 'on'; sayTimer = sec; if (!warn && (who === '前車' || who === '後車')) sound.radio(); }
@@ -87,38 +88,35 @@
   function setAct(t) { const b = $('#act'); if (b.textContent !== t) b.textContent = t; if (b.hidden !== !t) b.hidden = !t; }
   // --- level 1-2
   const sink = createSink({ THREE, scene, camera, mist, lead, mine, water, spray, sound, say, look, rocks, glow, onEnd() { mode = 'end2'; panel('end2'); }, onLost() { mode = 'under'; panel('under'); },
-    ui: { touch: () => touch, act: setAct, veil(v, b) { $('#veil').style.opacity = v.toFixed(2); $('#black').style.opacity = b.toFixed(2); } } });
+    ui: { touch: () => device.touch, act: setAct, veil(v, b) { $('#veil').style.opacity = v.toFixed(2); $('#black').style.opacity = b.toFixed(2); } } });
   const later = Promise.all(World.LATER.map(async n => { m[n] = await models.load(n); })).then(() => { sink.build(m); renderer.compile(scene, camera); });
   async function toPart2() {
     reached('1-2');
-    $('#black').style.opacity = 1; panel(); $('#hud').classList.add('foot'); $('#hud').classList.toggle('side', touch); try { await later; } catch (e) { console.error(e); $('#black').style.opacity = 0; mode = 'end'; TEXT.end.p = '下一關載不到，可能斷線了。重新整理再試一次。'; panel('end'); return; }
-    part = 2; mode = 'drive'; mine.outside(true); scene.add(camera); spray.clear(); lost = 0;
+    $('#black').style.opacity = 1; panel(); $('#hud').classList.add('foot'); try { await later; } catch (e) { console.error(e); $('#black').style.opacity = 0; mode = 'end'; TEXT.end.p = '下一關載不到，可能斷線了。重新整理再試一次。'; panel('end'); return; }
+    part = 2; mode = 'drive'; thumb(); mine.outside(true); scene.add(camera); spray.clear(); lost = 0;
     for (const [o, v, b, sh, x, z, yaw] of [[him, lead, body.a, shade[0], -9.5, 257, .5], [me, mine, body.b, shade[1], -17, 254, .15]]) { Object.assign(o, { x, z, yaw, v: 0, steer: 0 }); Object.assign(b, { vy: 0, vp: 0, vr: 0, fresh: true }); settle(o, b, v, sh, 1 / 60); }
     him.s = 0; sink.begin();
   }
   // --- level 1-3
   const settleBoth = () => { settle(him, body.a, lead, shade[0], show.dt || 1 / 60); settle(me, body.b, mine, shade[1], show.dt || 1 / 60); };
   const sand = createSand({ THREE, scene, camera, lead, mine, me, him, bodyMe: body.b, bodyHim: body.a, sound, say, look, rocks, onEnd() { mode = 'end3'; TEXT.end3.p = `第一章，完。${digs ? `陷到底 ${digs} 次，最後還是出來了。` : '一次都沒陷到底。'}`; panel('end3'); }, onLost() { mode = 'dug'; digs++; panel('dug'); },
-    ui: { act: setAct, touch: () => touch, black(b) { $('#black').style.opacity = b.toFixed(2); },
+    ui: { act: setAct, touch: () => device.touch, black(b) { $('#black').style.opacity = b.toFixed(2); },
       cab(on) { mine.outside(!on); if (on) seat.add(camera); else scene.add(camera); },
       gauge(g) { const e = $('#gauge'); if (e.hidden !== !g) e.hidden = !g; if (!g) return; $('#needle').style.left = (g.pedal * 100).toFixed(1) + '%'; $('#done').style.width = (g.out * 100).toFixed(1) + '%'; const t = g.zone === 'over' ? '太重，放掉！' : g.wait ? '等繩子拉緊' : g.pulling ? '拉！輕踩' : '放掉，等一下', c = g.zone === 'over' ? 'over' : g.pulling && !g.wait ? 'now' : ''; const w = $('#cue'); if (w.textContent !== t) w.textContent = t; if (e.className !== c) e.className = c; },
       todo(a) { const e = $('#todo'), t = a ? `${a[0] === 4 ? '✓' : ''}挖輪子 ${a[0]}/4　${a[1] === 2 ? '✓繩子掛好了' : a[1] ? '繩子拿到了，掛到自己車頭' : '掛繩子'}` : ''; if (e.textContent !== t) e.textContent = t; if (e.hidden !== !a) e.hidden = !a; } } });
   let digs = 0;
   function toPart3() {
-    reached('1-3'); part = 3; mode = 'drive'; digs = 0; sink.hide(); sound.muffle(0); setAct(''); $('#veil').style.opacity = 0; $('#hud').classList.add('foot', 'side'); lost = 0; splash = 0; spray.clear(); water.u.uTrailOn.value = 0; sand.begin(); panel();
+    reached('1-3'); part = 3; mode = 'drive'; digs = 0; thumb(); sink.hide(); sound.muffle(0); setAct(''); $('#veil').style.opacity = 0; $('#hud').classList.add('foot'); lost = 0; splash = 0; spray.clear(); water.u.uTrailOn.value = 0; sand.begin(); panel();
   }
-  function toPart1() { part = 1; sand.hide(); $('#gauge').hidden = $('#todo').hidden = true; $('#hud').classList.remove('side'); sink.hide(); sound.muffle(0); mine.outside(false); seat.add(camera); $('#veil').style.opacity = $('#black').style.opacity = 0; $('#hud').classList.remove('foot'); $('#act').hidden = true; }
+  function toPart1() { part = 1; thumb(); sand.hide(); $('#gauge').hidden = $('#todo').hidden = true; sink.hide(); sound.muffle(0); mine.outside(false); seat.add(camera); $('#veil').style.opacity = $('#black').style.opacity = 0; $('#hud').classList.remove('foot'); $('#act').hidden = true; }
   $('#skip').onclick = () => { sound.start(); toPart2(); }; $('#skip3').onclick = () => { sound.start(); toPart3(); }; $('#act').onpointerdown = e => { e.preventDefault(); try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* the finger is already gone */ } if (mode === 'drive' && !pause.paused) (part === 3 ? sand : sink).act(); };
   for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) $('#act').addEventListener(n, () => sand.release()); addEventListener('blur', () => sand.release());
-  { let t = null; const over = e => e.target === canvas || e.target.closest?.('.pm-stick');   // a short tap anywhere on the picture, not a swipe
-    addEventListener('touchstart', e => { const q = e.changedTouches[0]; t = over(e) ? { id: q.identifier, at: performance.now(), x: q.clientX, y: q.clientY } : null; }, { passive: true, capture: true });
-    addEventListener('touchend', e => { const q = e.changedTouches[0]; if (t && q.identifier === t.id && part === 2 && mode === 'drive' && !pause.paused && performance.now() - t.at < 350 && Math.hypot(q.clientX - t.x, q.clientY - t.y) < 14) sink.tap(q.clientX, q.clientY, innerWidth, innerHeight); t = null; }, { passive: true, capture: true }); }
   addEventListener('keydown', e => { if (part > 1 && mode === 'drive' && !pause.paused && !e.repeat && (e.code === 'Space' || e.code === 'KeyE')) { e.preventDefault(); (part === 3 ? sand : sink).act(); } });
   function goBack() { if (mode !== 'drive' || part > 1) return; sound.start(); if (pause.paused) pause.resume(); begin(crossing); idle = 0; panel(); say('好，從這裡再來。'); }
   $('#back').onclick = goBack; $('.go').onclick = press; $('#pause').onclick = () => pause.add('menu');
-  addEventListener('blur', () => { if (!touch && mode === 'drive' && !q.has('test')) pause.add('blur'); });   // keys go elsewhere now: say so instead of ignoring them
+  addEventListener('blur', () => { if (!device.touch && mode === 'drive' && !q.has('test')) pause.add('blur'); });   // keys go elsewhere now: say so instead of ignoring them
   addEventListener('keydown', e => { if (e.code === 'KeyR' && !e.ctrlKey && !e.metaKey) goBack(); else if (e.code === 'Escape' || e.code === 'KeyP') { if (mode !== 'drive') return; pause.paused ? press() : pause.add('menu'); } });
-  const input = P.createInput(canvas, { pointerLock: false, leftFrac: .5, touchLook: .004, mouseLook: .003, onTouch() { touch = true; }, onLook(dx, dy) { if (part === 2 || part === 3 && sand.onFoot()) { look.dx += dx; look.dy += dy; return; } look.x = clamp(look.x - dx, -1.9, 1.9); look.y = clamp(look.y - dy, -.5, .45); look.idle = 0; } });
+  const input = P.createInput(canvas, { pointerLock: false, leftFrac: .5, touchLook: .004, mouseLook: .003, onTap(x, y) { if (part === 2 && mode === 'drive' && !pause.paused) sink.tap(x, y, device.width, device.height); }, onLook(dx, dy) { if (part === 2 || part === 3 && sand.onFoot()) { look.dx += dx; look.dy += dy; return; } look.x = clamp(look.x - dx, -1.9, 1.9); look.y = clamp(look.y - dy, -.5, .45); look.idle = 0; } });
 
   // --- placing a truck on the ground, on springs
   const bump = (x, z) => L.height(x, z) + L.noise(x * 1.7, z * 1.7) * .035 + L.noise(x * .8 + 5, z * .8) * .04;
@@ -154,7 +152,7 @@
     if (g >= 0) once('c' + g, ['要下水了，油門穩住，別停在水裡。', '兩邊都很深，別偏出去。', '這段要彎兩次，照我的路線。'][g]);
     if (lost > .45) once('lost', him.passed ? '你開過頭了，我在後面。' : '看不到你了，往前找我的尾燈。'); else if (lost < .08) said.delete('lost');
     if (him.blocked > .4) once('block', '你擋到我了，讓一下。'); else if (!him.blocked) said.delete('block');
-    idle = Math.abs(me.v) > .4 ? 0 : idle + dt; if (idle > 9) { idle = 0; say(touch ? '左手拇指往上推就會走。卡住就按暫停，選「回到溪邊」。' : '按 W 往前開。卡住就按 R，回到溪邊重來。', false, 6); }
+    idle = Math.abs(me.v) > .4 ? 0 : idle + dt; if (idle > 9) { idle = 0; say(device.touch ? '左手拇指往上推就會走。卡住就按暫停，選「回到溪邊」。' : '按 W 往前開。卡住就按 R，回到溪邊重來。', false, 6); }
     if (me.flood > .1 && !me.dead) once('deep', '太深了，快倒車！', true, 2.5); else if (me.flood === 0) said.delete('deep');
     if (me.dead) { mode = 'stall'; tries++; stallT = 0; sound.burst(.6, 500, 1.2); $('#say').className = ''; }
     else if (me.z > FINISH_Z) { mode = 'end'; TEXT.end.p = `三段水都過了，花了 ${Math.round(time)} 秒${tries ? `，熄火 ${tries} 次` : '，一次都沒熄火'}。`; say('好，都過來了。'); setTimeout(() => mode === 'end' && panel('end'), 1800); }
@@ -201,8 +199,8 @@
   }
   show.v = new THREE.Vector3();
 
-  function resize() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, [2, 1.35, 1][level])); renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = clamp(2 * Math.atan(Math.tan(.66) / camera.aspect) * 57.3, 60, 80); camera.updateProjectionMatrix(); spray.u.uH.value = renderer.domElement.height; }
-  const quality = P.createQuality({ storageKey: 'stream-quality', apply(l) { level = l; rain.mesh.geometry.setDrawRange(0, [2200, 1400, 800][l]); resize(); } }); addEventListener('resize', resize);
+  function resize() { const { width: w, height: h } = device; renderer.setPixelRatio(Math.min(devicePixelRatio, [2, 1.35, 1][level])); renderer.setSize(w, h, false); camera.aspect = device.aspect; camera.fov = device.fov({ across: 75.63, min: 60, max: 80 }); camera.updateProjectionMatrix(); spray.u.uH.value = renderer.domElement.height; }
+  const quality = P.createQuality({ storageKey: 'stream-quality', apply(l) { level = l; rain.mesh.geometry.setDrawRange(0, [2200, 1400, 800][l]); resize(); } });
   begin(-1); D.stepLead(him, me, 0, false); show(1 / 60);
   for (const g of zones.values()) g.visible = true; renderer.compile(scene, camera); resize();
   let last = null, pool = 0;

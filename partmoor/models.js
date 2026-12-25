@@ -1,4 +1,4 @@
-/* partmoor 0.1.0 models | Apache-2.0 | https://github.com/sunososobro-hub/partmoor | built from src/, do not edit */
+/* partmoor 0.3.0 models | Apache-2.0 | https://github.com/sunososobro-hub/partmoor | built from src/, do not edit */
 (() => {
 'use strict';
 /* Models from the owner's model library (meshmoor), downloaded from Cloudflare R2. The library decides which version a game uses:
@@ -59,8 +59,10 @@ function createModelStore(THREE, o) {
       return this;
     },
     has: name => byName.has(name),
-    /** By file name without .glb, wherever it is filed: the library may move a model to another folder. */
-    load(name) { return byName.has(name) ? new Promise((ok, bad) => gltf.load(at(byName.get(name)), g => ok(g.scene), undefined, () => bad(new Error('model: ' + name)))) : Promise.reject(new Error('no such model: ' + name)); },
+    /** Address of any file in the library by its full path, for example a sound: 'base/sfx/war_drum.mp3'. */
+    url: path => storedUrl(at(path), base, ref, files),
+    /** By file name without .glb, wherever it is filed: the library may move a model to another folder. Motions are in `.animations`. */
+    load(name) { return byName.has(name) ? new Promise((ok, bad) => gltf.load(at(byName.get(name)), g => { if (g.animations) g.scene.animations = g.animations; ok(g.scene); }, undefined, () => bad(new Error('model: ' + name)))) : Promise.reject(new Error('no such model: ' + name)); },
     /** A picture by its path inside `folder`. */
     texture(path) { return new Promise((ok, bad) => pictures.load(at(folder + path), ok, undefined, () => bad(new Error('picture: ' + path)))); },
     shared,
@@ -75,5 +77,5 @@ function createModelStore(THREE, o) {
 
 const P = globalThis.Partmoor ??= { parts: {} };
 Object.assign(P, { storedUrl, runJobs, createModelStore });
-P.parts.models = '0.1.0';
+P.parts.models = '0.3.0';
 })();

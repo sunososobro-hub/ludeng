@@ -1,4 +1,4 @@
-/* partmoor 0.1.0 buttons | Apache-2.0 | https://github.com/sunososobro-hub/partmoor | built from src/, do not edit */
+/* partmoor 0.3.0 buttons | Apache-2.0 | https://github.com/sunososobro-hub/partmoor | built from src/, do not edit */
 (() => {
 'use strict';
 /* On-screen buttons for phones: stop the browser from treating a long press as text selection, handle press-hold-release,
@@ -43,7 +43,46 @@ function placeButtons({ right, up, scale, alpha } = {}, root = document.document
   set('right', right, 'px'); set('up', up, 'px'); set('scale', scale); set('alpha', alpha);
 }
 
+/**
+ * Puts the game's main action button where the right thumb rests, clear of the notch and the home bar, and lifts it when a caption or a
+ * gauge would lie under it. Only the place is set here: size and look stay in the game's CSS, and the thumb's press goes through press().
+ * Needs viewport-fit=cover in the page's viewport tag, or the phone keeps the page away from the notch by itself.
+ * @param {HTMLElement} el  the button; hide it with the hidden attribute whenever there is nothing to do
+ * @param {object} opts
+ *   side    'right' for a thumb, 'center' for a mouse; change it later with .side
+ *   right, bottom   pixels from the safe edge of the screen. placeButtons' `right` and `up` are added
+ *   avoid   elements it must not cover. They count while they take up room, so a caption that only fades out does not make the button jump
+ *   gap     pixels to leave free when it has to move up
+ */
+function placeAction(el, { side = 'right', right = 28, bottom = 92, avoid = [], gap = 8 } = {}) {
+  let at = side, lift = 0;
+  const css = () => Object.assign(el.style, {
+    position: 'fixed', top: 'auto', left: at === 'center' ? '50%' : 'auto', transform: at === 'center' ? 'translateX(-50%)' : 'none',
+    right: at === 'center' ? 'auto' : `calc(${right}px + env(safe-area-inset-right, 0px) + var(--pm-right, 0px))`,
+    bottom: `calc(${bottom + lift}px + env(safe-area-inset-bottom, 0px) + var(--pm-up, 0px))` });
+  function update() {
+    const b = el.getBoundingClientRect(); if (!b.width) return;   // hidden: looked at again when it shows
+    const low = b.bottom + lift, boxes = avoid.map(e => e.getBoundingClientRect()).filter(r => r.width && r.height && r.left < b.right && r.right > b.left);
+    let need = 0;
+    for (let moved = true; moved;) {
+      moved = false;
+      for (const r of boxes) if (r.top < low - need - 2 && r.bottom > low - need - b.height + 2) { need = low - r.top + gap; moved = true; }
+    }
+    need = Math.max(0, Math.min(need, low - b.height - gap));   // a very low screen: better half covered than gone
+    if (Math.abs(need - lift) > .5) { lift = need; css(); }
+  }
+  const seen = new ResizeObserver(update); for (const e of [el, ...avoid]) seen.observe(e);
+  addEventListener('resize', update); css(); update();
+  return {
+    get side() { return at; }, set side(v) { if (v !== at) { at = v; css(); update(); } },
+    /** How far it had to move up, in pixels. */
+    get lift() { return lift; },
+    update,
+    destroy() { seen.disconnect(); removeEventListener('resize', update); for (const k of ['position', 'top', 'left', 'right', 'bottom', 'transform']) el.style[k] = ''; },
+  };
+}
+
 const P = globalThis.Partmoor ??= { parts: {} };
-Object.assign(P, { guardTouch, press, placeButtons });
-P.parts.buttons = '0.1.0';
+Object.assign(P, { guardTouch, press, placeButtons, placeAction });
+P.parts.buttons = '0.3.0';
 })();

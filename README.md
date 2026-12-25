@@ -14,7 +14,7 @@
 | `js/sand.js` | 1-3 全部：陷沙、挖輪子、掛繩子、跟黃車一起出力。規則（`createSandRules`）不碰畫面，數字都在檔案開頭 |
 | `js/sound.js` | 聲音，全部即時合成 |
 | `js/main.js` | 流程、對白、畫面 |
-| `partmoor/` | 共用零件的複製品，不要在這裡改 |
+| `partmoor/` | 共用零件的複製品，不要在這裡改。直拿橫拿、視角、點一下、按鈕位置都在裡面；`fingers.mjs` 是測試用的手指 |
 
 - **模型都在 [meshmoor](https://github.com/sunososobro-hub/meshmoor)，從 R2 下載，不要在這裡做模型。** 要換模型：在 meshmoor 改、推，再把它的 `games/ludeng/version.json` 換成新 commit，遊戲不用重新部署。
 - 網址加 `?info`，開場畫面會寫模型從 R2 還是內建來的。
@@ -23,7 +23,7 @@
 - 改了關卡或開車手感：`node test/bots.js`。跟車要過得去，亂猜要熄火。
 - 改了 1-2：`PLAYWRIGHT=<playwright-core> node test/sink.mjs <輸出資料夾>`，機器人會從頭玩到尾。手機版加 `TOUCH=1 W=844 H=390`。
 - 改了 1-3：`node test/sand.js`（聽繩子的要出得來，亂踩的要陷到底），再跑 `test/dig.mjs`，用法跟 `sink.mjs` 一樣。
-- 改了手機操作：`node test/phone.mjs <輸出資料夾>`，用真的滑動和點擊玩 1-2、1-3，直拿橫拿都測。手機的抓取範圍、閉氣時間在 `js/sink.js` 的 `TOUCH`。
+- 改了手機操作：`node test/phone.mjs <輸出資料夾>`，用真的滑動和點擊玩 1-2、1-3，直拿橫拿都測，中途還會轉向。手機的抓取範圍、閉氣時間在 `js/sink.js` 的 `TOUCH`。
 - 改了石頭或地形：`node test/stuck.js`，車不能被夾死。
 - 改了畫面：`PLAYWRIGHT=<playwright-core> node test/shots.mjs <輸出資料夾>`；手機、按鍵、R2：`node test/play.mjs <輸出資料夾> <meshmoor 資料夾>`。
 

@@ -1,4 +1,4 @@
-/* partmoor 0.1.0 quality | Apache-2.0 | https://github.com/sunososobro-hub/partmoor | built from src/, do not edit */
+/* partmoor 0.3.0 quality | Apache-2.0 | https://github.com/sunososobro-hub/partmoor | built from src/, do not edit */
 (() => {
 'use strict';
 /* Watches the frame rate and decides when to use a lighter or a richer picture. It never touches the picture:
@@ -87,5 +87,5 @@ function createQuality(opts = {}) {
 
 const P = globalThis.Partmoor ??= { parts: {} };
 Object.assign(P, { QUALITY_DEFAULTS, createQuality });
-P.parts.quality = '0.1.0';
+P.parts.quality = '0.3.0';
 })();

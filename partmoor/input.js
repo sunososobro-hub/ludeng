@@ -1,4 +1,4 @@
-/* partmoor 0.1.0 input | Apache-2.0 | https://github.com/sunososobro-hub/partmoor | built from src/, do not edit */
+/* partmoor 0.3.0 input | Apache-2.0 | https://github.com/sunososobro-hub/partmoor | built from src/, do not edit */
 (() => {
 'use strict';
 /* Movement and look for first-person games: touch stick + drag to look, mouse look with pointer lock, held keys.
@@ -43,6 +43,8 @@ const INPUT_DEFAULTS = {
   keyboard: true,      // false if the game reads the keys itself
   drawStick: true,     // show the stick under the thumb
   stickColor: '#fff',  // ring and knob
+  tapMs: 350,          // a finger that is up again this soon...
+  tapPx: 14,           // ...and this close to where it came down is a tap, not a swipe
 };
 
 const MOVE_KEYS = {
@@ -61,10 +63,11 @@ function stickVector(dx, dy, radius, deadZone = 0) {
 
 /**
  * @param {HTMLElement} el  the canvas or a full-screen layer over it (buttons go above it)
- * @param {object} opts  INPUT_DEFAULTS plus onLook(dx, dy), onUnlock(), onTouch()
+ * @param {object} opts  INPUT_DEFAULTS plus onLook(dx, dy), onUnlock(), onTouch(), onTap(x, y)
  *   onLook gets radians: positive dx = finger or mouse moved right, positive dy = moved down
  *   onUnlock fires when the player leaves pointer lock (Esc): open your pause menu there
  *   onTouch fires once, on the first real touch: switch your hints and buttons there
+ *   onTap gets page pixels: a short tap with a finger anywhere on the picture, the stick's half included. Not a swipe, not a button, not the mouse
  */
 function createInput(el, opts = {}) {
   const o = { ...INPUT_DEFAULTS, ...opts }, doc = el.ownerDocument, win = doc.defaultView;
@@ -96,7 +99,7 @@ function createInput(el, opts = {}) {
     nipple.on('end', endStick);
   }
   /** Let go of everything. Runs by itself on blur, on hide and when disabled, so nobody keeps walking. */
-  function reset() { keys.clear(); if (walking) newStick(); look = null; drag = false; }
+  function reset() { keys.clear(); if (walking) newStick(); look = null; drag = false; taps.clear(); }
 
   function down(e) {
     if (!enabled) return;
@@ -126,6 +129,19 @@ function createInput(el, opts = {}) {
   });
   const up = e => { if (look && e.pointerId === look.id) look = null; if (e.pointerType === 'mouse') drag = false; };
   on(win, 'pointerup', up); on(win, 'pointercancel', up);
+  // Taps are read from touch events on the window, before the stick or the picture take the finger. Every finger counts by itself, so
+  // a tap still arrives while the other thumb walks.
+  const taps = new Map();
+  if (o.onTap) {
+    on(win, 'touchstart', e => { if (enabled && (e.target === el || zone.contains(e.target))) for (const t of e.changedTouches) taps.set(t.identifier, { at: win.performance.now(), x: t.clientX, y: t.clientY }); }, { passive: true, capture: true });
+    on(win, 'touchend', e => {
+      for (const t of e.changedTouches) {
+        const s = taps.get(t.identifier); taps.delete(t.identifier);
+        if (s && win.performance.now() - s.at < o.tapMs && Math.hypot(t.clientX - s.x, t.clientY - s.y) < o.tapPx) o.onTap(t.clientX, t.clientY);
+      }
+    }, { passive: true, capture: true });
+    on(win, 'touchcancel', e => { for (const t of e.changedTouches) taps.delete(t.identifier); }, { passive: true, capture: true });
+  }
   on(win, 'mousemove', e => { if (enabled && (locked || drag)) o.onLook?.(e.movementX * o.mouseLook, e.movementY * o.mouseLook); });
 
   function lock() { try { el.requestPointerLock?.()?.catch?.(() => {}); } catch { /* not allowed here: dragging still works */ } }
@@ -169,5 +185,5 @@ function createInput(el, opts = {}) {
 
 const P = globalThis.Partmoor ??= { parts: {} };
 Object.assign(P, { INPUT_DEFAULTS, stickVector, createInput });
-P.parts.input = '0.1.0';
+P.parts.input = '0.3.0';
 })();
