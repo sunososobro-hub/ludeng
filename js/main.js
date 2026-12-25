@@ -5,7 +5,11 @@
   const EYE = [.36, 1.50, -.21], FOG_CLEAR = [8, 360], REACH = [190, 150, 115], VIEW = [1, .8, .6], FOG_LOST = [2, 34], FINISH_Z = 290, ZONE = 40;
   const q = new URLSearchParams(location.search), canvas = $('#view');
 
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); } catch (e) {   // no 3D on this device: say so, or the loading screen would wait forever
+    loading.fail(); const line = $('.pm-load .m'), tell = t => { if (line) line.textContent = t; }; tell('這個瀏覽器開不了 3D 畫面，換 Chrome 或 Safari 試試。');
+    if (q.has('info')) { window.createImageBitmap = undefined; const models = await World.openModels(THREE, { game: GAME }); await Promise.allSettled(Object.keys(World.FILES).map(n => models.load(n))); tell(`沒有 3D。模型：R2 ${models.count.r2} 個，內建 ${models.count.local} 個`); }
+    return;
+  }
   renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMappingExposure = .92;
   P.filmColor(THREE, renderer, { saturation: .92, curve: .28 }); P.layeredHaze(THREE);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(62, 1, .06, 520);
