@@ -1,7 +1,7 @@
 /* Valley, plants, rocks and trucks. Models come from meshmoor: R2 first, then the copies in models/. */
 (function (G) {
   const L = G.Level, SHELF = 'styles/modern-realistic/';
-  const FILES = { offroad_body: 'vehicles', offroad_cockpit: 'vehicles', offroad_wheel_mid: 'vehicles', offroad_roof_rack_mid: 'vehicles', pickup_body: 'vehicles', athlete_normal: '', crate_tool_mid: 'props', duffel_bag_mid: 'props', radio_mobile_mid: 'props' };
+  const FILES = { offroad_body: 'vehicles', offroad_cockpit: 'vehicles', offroad_wheel_mid: 'vehicles', offroad_roof_rack_mid: 'vehicles', pickup_body: 'vehicles', athlete_normal: '', radio_mobile_mid: 'props' };
   for (const n of ['slate_bank_far', 'tree_broadleaf_tall_far', 'tree_broadleaf_wide_far', 'slate_cliff_far', 'slate_boulder_mid', 'slate_slab_mid', 'slate_shard_mid', 'slate_cliff_mid', 'forest_slope_mid', 'driftwood_mid', 'tree_broadleaf_tall_mid', 'tree_broadleaf_wide_mid', 'shrub_broadleaf_mid', 'silvergrass_mid']) FILES[n] = 'nature';
 
   /** game = this game's name in meshmoor's games/ folder; without one the newest models are used. */
@@ -75,5 +75,5 @@
     } else { const k = m.offroad_roof_rack_mid; k.position.set(0, 1.846, -.68); g.add(k); }
     return out;
   }
-  G.World = { FILES, LATER: ['pickup_body', 'athlete_normal', 'crate_tool_mid', 'duffel_bag_mid'], openModels, parts, ground, plant, truck };
+  G.World = { FILES, LATER: ['pickup_body', 'athlete_normal'], openModels, parts, ground, plant, truck };
 })(globalThis);

@@ -26,7 +26,7 @@
 
   G.createSink = function ({ THREE, scene, camera, mist, lead, mine, water, spray, sound, say, look, rocks, glow, ui, onEnd, onLost }) {
     const s = { beat: 'off', t: 0, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, cold: 0, breath: 1, pulls: 0, rope: 0, black: 0, muffle: 0, stride: 0, bot: null, tries: 0 };
-    let car = null, door = null, lamps = [], rope = null, crowd = [], faces = null, driver = null, head = null, gear = [], bubbles = null,  clock = 0, beatHeart = 0, gasp = 0, spoken = new Set(), doorTurn = 0, hold = { x: 0, z: 0 }, lampOn = true;
+    let car = null, door = null, lamps = [], rope = null, crowd = [], faces = null, driver = null, head = null, bubbles = null,  clock = 0, beatHeart = 0, gasp = 0, spoken = new Set(), doorTurn = 0, hold = { x: 0, z: 0 }, lampOn = true;
     const once = (k, ...a) => { if (!spoken.has(k)) { spoken.add(k); say(...a); } }, set = b => { s.beat = b; s.t = 0; ui.act(''); };
 
     /** Needs the pickup model; called while 1-1 is being played. */
@@ -38,20 +38,19 @@
       driver = models.driver; head = dress(THREE, driver, { shirt: '#7a3b22', pants: '#23282c', skin: '#c9b3a6', hair: '#15110e' }, { thL: [-1.45, 0, 0], thR: [-1.45, 0, 0], knL: [.55, 0, 0], knR: [.55, 0, 0], spine: [.10, 0, 0], shL: [-.75, 0, .35], shR: [-.75, 0, -.35], elL: [-.35, 0, 0], elR: [-.35, 0, 0] }).head;
       driver.scale.setScalar(.88); driver.position.set(.40, .02, .13); car.add(driver);
       faces = createFaces(THREE, models.figure); for (let i = 0; i < BELOW.length; i++) { const g = faces.make(i); scene.add(g); crowd.push(g); }
-      for (const [n, x, z, y] of [['crate_tool_mid', -11.6, 226.6, -1.5], ['duffel_bag_mid', -15, 227.4, -2.1]]) { const g = models[n]; g.userData.at = [x, y, z]; scene.add(g); gear.push(g); }
       rope = new THREE.Group(); const mat = new THREE.MeshStandardMaterial({ color: '#d9a514', roughness: .8, emissive: '#5a4204', emissiveIntensity: .5 }), pts = Array.from({ length: 14 }, (_, i) => new THREE.Vector3(Math.sin(i * .55) * .05, i * .42, Math.cos(i * .4) * .05));
       rope.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, .017, 7), mat)); const loop = new THREE.Mesh(new THREE.TorusGeometry(.12, .018, 10, 36), mat); loop.scale.y = 1.35; loop.position.y = -.16; rope.add(loop); scene.add(rope);
       const n = 260, p = new Float32Array(n * 3); for (let i = 0; i < p.length; i++) p[i] = (Math.random() - .5) * 7; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
       bubbles = new THREE.Points(g, new THREE.PointsMaterial({ color: '#b9d6c8', size: .045, map: glow, transparent: true, opacity: .55, depthWrite: false })); bubbles.frustumCulled = false; scene.add(bubbles); hide();
     }
-    function hide() { for (const o of [car, rope, bubbles, ...gear, ...crowd]) if (o) o.visible = false; }
+    function hide() { for (const o of [car, rope, bubbles, ...crowd]) if (o) o.visible = false; }
     function begin() {
-      Object.assign(s, { x: START.x, z: START.z, y: L.height(START.x, START.z) + EYE, yaw: START.yaw, pitch: -.03, cold: 0, breath: 1, pulls: 0, rope: 0, black: 1, muffle: 0 }); spoken = new Set(); doorTurn = 0; car.visible = driver.visible = true; for (const g of gear) g.visible = false; rope.visible = bubbles.visible = false; for (const g of crowd) g.visible = false; look.x = look.y = 0; set('bank');
+      Object.assign(s, { x: START.x, z: START.z, y: L.height(START.x, START.z) + EYE, yaw: START.yaw, pitch: -.03, cold: 0, breath: 1, pulls: 0, rope: 0, black: 1, muffle: 0 }); spoken = new Set(); doorTurn = 0; car.visible = driver.visible = true; rope.visible = bubbles.visible = false; for (const g of crowd) g.visible = false; look.x = look.y = 0; set('bank');
       say('皮卡滑下去了！人還在車上！', false, 5, '後車');
     }
     /** Second try: straight back under water, no need to run there again. */
     function again() { spoken.delete('hint'); spoken.delete('rope'); s.black = 1; s.muffle = 1; s.x = hold.x; s.z = hold.z; s.y = -.4; sinkDown(); }
-    function sinkDown() { set('under'); for (const g of gear) g.visible = true; crowd.forEach((g, i) => { g.visible = false; if (BELOW[i]) g.userData.at = [...BELOW[i]]; }); s.breath = 1; s.rope = 0; rope.visible = false; bubbles.visible = true; hold = { x: s.x, z: s.z }; s.ropeYaw = s.tries % 2 ? .75 : -.75;  /* upstream: you have to turn your back on whatever is under the truck */ }
+    function sinkDown() { set('under'); crowd.forEach((g, i) => { g.visible = false; if (BELOW[i]) g.userData.at = [...BELOW[i]]; }); s.breath = 1; s.rope = 0; rope.visible = false; bubbles.visible = true; hold = { x: s.x, z: s.z }; s.ropeYaw = s.tries % 2 ? .75 : -.75;  /* upstream: you have to turn your back on whatever is under the truck */ }
 
     const facing = () => { const c = Math.cos(s.pitch); return [Math.sin(s.yaw) * c, Math.sin(s.pitch), Math.cos(s.yaw) * c]; };
     function ropeAngle() { const dx = rope.position.x - s.x, dy = rope.position.y + .15 - s.y, dz = rope.position.z - s.z, n = Math.hypot(dx, dy, dz) || 1, f = facing(); return Math.acos(clamp((dx * f[0] + dy * f[1] + dz * f[2]) / n, -1, 1)); }
@@ -100,7 +99,7 @@
         s.rope = Math.max(0, s.rope - dt * .035); const e = smooth(0, 1, s.rope), up = smooth(0, .55, s.rope), gx = mix(s.fromX, SHORE.x, smooth(.3, 1, e)), gz = mix(s.fromZ, SHORE.z, smooth(.3, 1, e)), k = Math.min(1, dt * 5);
         s.x += (gx - s.x) * k; s.z += (gz - s.z) * k; s.y += (Math.max(mix(s.fromY, FLOAT, up), L.height(s.x, s.z) + .85) - s.y) * k; s.pitch += (.08 - s.pitch) * dt * 1.5; rope.rotation.y = s.yaw;
         rope.position.set(s.x + Math.sin(s.yaw) * .8, s.y - .2, s.z + Math.cos(s.yaw) * .8); const was = s.muffle; s.muffle = s.y < .02 ? 1 : Math.max(0, s.muffle - dt * 2.5); if (was === 1 && s.muffle < 1) { sound.burst(.8, 1500, .9); sound.breath(.6, 1.1); say('拉！繼續拉！', false, 3, '岸上'); }
-        ui.act('拉繩子'); s.breath = Math.min(1, s.breath + (s.muffle < 1 ? dt * .3 : 0)); s.cold = s.muffle < 1 ? Math.max(.45, s.cold - dt * .1) : s.cold; if (s.rope >= .995) { set('out'); rope.visible = bubbles.visible = driver.visible = false; for (const g of gear) g.visible = false; }
+        ui.act('拉繩子'); s.breath = Math.min(1, s.breath + (s.muffle < 1 ? dt * .3 : 0)); s.cold = s.muffle < 1 ? Math.max(.45, s.cold - dt * .1) : s.cold; if (s.rope >= .995) { set('out'); rope.visible = bubbles.visible = driver.visible = false; }
       } else if (s.beat === 'out') {
         s.muffle = 0; const y = L.height(s.x, s.z) + .46; s.y += (y - s.y) * Math.min(1, dt * 3); s.cold = Math.max(.25, s.cold - dt * .05);
         if (s.t < 9 && (gasp -= dt) < 0) { gasp = 1.25; sound.breath(.5, .7); }
@@ -115,7 +114,6 @@
       const shiver = s.cold * .006 * (s.beat === 'under' ? .4 : 1), bob = s.beat === 'bank' && L.depth(s.x, s.z) < SWIM_DEPTH ? Math.sin(s.stride / 1.5 * Math.PI * 2) * .025 : 0;
       camera.position.set(s.x, s.y + bob, s.z); camera.rotation.set(s.pitch + (Math.random() - .5) * shiver, s.yaw + Math.PI + (Math.random() - .5) * shiver, s.beat === 'under' ? Math.sin(time * .5) * .09 : s.beat === 'out' ? .10 * (1 - smooth(1, 6, s.t)) : 0, 'YXZ');
       car.position.y = CAR.y + Math.sin(time * 1.1) * .025; car.rotation.z = CAR.roll + Math.sin(time * .8) * .012; if (door) door.rotation.y = -doorTurn; if (head) head.rotation.y += ((s.beat === 'door' ? 1.15 : s.beat === 'bank' ? .5 + Math.sin(time * 1.7) * .4 : .2) - head.rotation.y) * Math.min(1, dt * 4);
-      for (const [i, g] of gear.entries()) { const [x, y, z] = g.userData.at, t = s.beat === 'under' ? s.t : 0; g.position.set(x + Math.sin(time * .5 + i) * .1, Math.max(L.height(x, z) + .1, y - t * .035), z); g.rotation.set(.5 + time * .05, i + time * .07, .4); }
       const blink = time % .9 < .5, flicker = s.beat === 'out' ? (s.t < 5 ? 1 : s.t < 5.3 ? 0 : s.t < 8 ? 1 : 0) : 1; if (lampOn !== !!flicker && s.beat === 'out') sound.burst(.05, 3000, .06); lampOn = !!flicker;
       for (const [m, n] of lamps) m.emissiveIntensity = flicker * (n === 'Indicator' ? (blink ? 2.2 : .05) : n === 'Headlight' ? 1.6 : 1.2);
       // it stands there only while nobody could be sure of it
