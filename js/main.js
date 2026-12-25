@@ -1,7 +1,7 @@
 /* Ties the level together: loading, the frame loop, the radio lines, stalling and trying again. */
 (async function () {
   const L = Level, D = Drive, W = Water, P = Partmoor, $ = s => document.querySelector(s), { clamp, mix, smooth } = L;
-  const GAME = null;                        // this game's name in meshmoor's games/ folder, once it has one
+  const GAME = 'ludeng';                    // meshmoor's games/ludeng/version.json decides which models players get
   const EYE = [.36, 1.50, -.21], FOG_CLEAR = [8, 360], REACH = [190, 150, 115], VIEW = [1, .8, .6], FOG_LOST = [2, 34], FINISH_Z = 290, ZONE = 40;
   const q = new URLSearchParams(location.search), canvas = $('#view');
 
@@ -79,7 +79,7 @@
   // --- level 1-2
   const sink = createSink({ THREE, scene, camera, mist, lead, mine, water, spray, sound, say, look, rocks, glow, onEnd() { mode = 'end2'; panel('end2'); }, onLost() { mode = 'under'; panel('under'); },
     ui: { touch: () => touch, act(t) { const b = $('#act'); if (b.textContent !== t) b.textContent = t; if (b.hidden !== !t) b.hidden = !t; }, veil(v, b) { $('#veil').style.opacity = v.toFixed(2); $('#black').style.opacity = b.toFixed(2); } } });
-  const later = Promise.all([...World.LATER.map(async n => { m[n] = await models.load(n); }), models.load('athlete_normal').then(g => { m.figure = g; })]).then(() => { m.driver = m.athlete_normal; sink.build(m); renderer.compile(scene, camera); });
+  const later = Promise.all(World.LATER.map(async n => { m[n] = await models.load(n); })).then(() => { sink.build(m); renderer.compile(scene, camera); });
   async function toPart2() {
     try { localStorage.setItem('ludeng-1-2', '1'); } catch { /* only a shortcut */ }
     $('#black').style.opacity = 1; panel(); $('#hud').classList.add('foot'); try { await later; } catch (e) { console.error(e); $('#black').style.opacity = 0; mode = 'end'; TEXT.end.p = '下一關載不到，可能斷線了。重新整理再試一次。'; panel('end'); return; }

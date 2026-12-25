@@ -10,45 +10,14 @@
   const PULLS = 7, BREATH = 24, GRAB_ANGLE = .24, ROPE_PULLS = 13, HANG_DEPTH = -2.15;
   // Where they stand, [x, z]. The first is the one you see; the rest only ever turn up behind your back. They exist under water only.
   const BELOW = [[-13.4, 224.9], [-11.7, 225.2], [-15.2, 225.9], [-12.7, 223.2], [-14.6, 223.4], [-15.8, 224.4], [-11.1, 223.9], [-14.9, 233.9], [-12.2, 234.1]];
+  const TURNED = [5, 8];                             // these two have their backs to you
   const NEAREST = 3.6, FARTHEST = 5.6;                 // metres. Closer than this and you could tell what they are
   const LOOK_BACK = { x: -14.4, z: 224.6 };
   const SHORE = { x: -18.6, z: 234.5 };             // where they haul you out
 
-  /** Colours and poses one person. The model's bones rest with no rotation, so x tips forward, y turns, z swings sideways. */
-  function dress(THREE, root, { shirt, pants, skin, hair }, pose) {
-    const bone = {}; root.traverse(q => { if (q.isBone) bone[q.name] = q; if (q.isMesh) { q.frustumCulled = false; const paint = m => { const c = m.clone(), n = m.name; if (n === 'Shirt') c.color.set(shirt); else if (n === 'Pants' || n === 'Socks' || n === 'Leather') c.color.set(pants); else if (n === 'Skin') c.color.set(skin); else if (n === 'Hair') c.color.set(hair); if (['Shirt', 'Pants', 'Socks', 'Leather', 'Skin', 'Hair'].includes(n)) c.color.convertSRGBToLinear(); c.roughness = .55; return c; }; q.material = Array.isArray(q.material) ? q.material.map(paint) : paint(q.material); } });
-    for (const n in pose) if (bone[n]) bone[n].rotation.set(...pose[n]);
-    const m = new THREE.MeshStandardMaterial({ color: hair, roughness: .5 }); m.color.convertSRGBToLinear(); const ball = new THREE.SphereGeometry(1, 22, 16);
-    const lock = (x, y, z, a, b, c) => { const q = new THREE.Mesh(ball, m); q.position.set(x, y, z); q.scale.set(a, b, c); bone.head.add(q); };
-    lock(0, .115, -.035, .092, .085, .115);
-    return bone;
-  }
-  /** The man at the wheel: heavy brows and stubble painted on the skin, a worn cap, broad shoulders. */
-  function rugged(THREE, root, bone) {
-    const skins = {}, v = new THREE.Vector3(), box = new THREE.Box3(); root.traverse(q => { if (q.isSkinnedMesh) skins[(Array.isArray(q.material) ? q.material[0] : q.material).name] = q; });
-    const iris = skins.Iris.geometry, ids = iris.index; for (let i = 0; i < ids.count; i++) box.expandByPoint(readPoint(iris.attributes.position, ids.getX(i), v));   // all parts share one list of points, so go by this part's own triangles
-    const eyeY = (box.min.y + box.max.y) / 2, eyeX = (box.max.x - box.min.x) / 2 - .006, front = box.max.z;
-    const g = skins.Skin.geometry = skins.Skin.geometry.clone(), P = g.attributes.position, C = new Float32Array(P.count * 3);
-    for (let i = 0; i < P.count; i++) {
-      readPoint(P, i, v); const x = Math.abs(v.x), face = smooth(front - .11, front - .06, v.z) * smooth(eyeY - .20, eyeY - .13, v.y);
-      const brow = face * (1 - smooth(.004, .010, Math.abs(v.y - eyeY - .021 + Math.max(0, x - eyeX) * .35))) * smooth(.008, .014, x) * (1 - smooth(eyeX + .020, eyeX + .030, x));
-      const jaw = face * (1 - smooth(eyeY - .058, eyeY - .042, v.y + (x > .035 ? (x - .035) * -.9 : 0))) * (.8 + L.noise(v.x * 260, v.y * 260) * .25);
-      const k = 1 - Math.min(.9, Math.max(brow * .85, jaw * .80)); C.set([k, k, k], i * 3);
-    }
-    g.setAttribute('color', new THREE.BufferAttribute(C, 3)); skins.Skin.material.vertexColors = true; skins.Skin.material.needsUpdate = true;
-    const cap = new THREE.MeshStandardMaterial({ color: '#1f2a2e', roughness: .85, side: THREE.DoubleSide }); cap.color.convertSRGBToLinear();
-    const crown = new THREE.Mesh(new THREE.SphereGeometry(1, 26, 14, 0, Math.PI * 2, 0, Math.PI / 2), cap); crown.position.set(0, .098, .004); crown.scale.set(.094, .108, .122); crown.rotation.x = -.05; bone.head.add(crown);
-    const brim = new THREE.Mesh(new THREE.SphereGeometry(1, 22, 6, 0, Math.PI, 0, Math.PI / 2), cap); brim.position.set(0, .096, .075); brim.scale.set(.078, .016, .125); brim.rotation.x = .16; bone.head.add(brim);
-    const hair = new THREE.MeshStandardMaterial({ color: '#0d0b0a', roughness: .9 }); hair.color.convertSRGBToLinear(); const rest = new THREE.Vector3(); for (let b = bone.head; b && b.isBone; b = b.parent) rest.add(b.position);
-    const back = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 18), hair); back.position.set(0, .072, -.034); back.scale.set(.0885, .105, .108); bone.head.add(back);
-    for (const side of [-1, 1]) { const b = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[.010, .017, .008], [.024, .024, .006], [.042, .015, -.010]].map(([x, y, z]) => new THREE.Vector3(side * (eyeX - .024 + x), eyeY + y - rest.y, front + z - rest.z))), 10, .0042, 6), hair); b.scale.set(1, 1, 1); bone.head.add(b); }
-    root.scale.x *= 1.07;
-  }
-
-
   G.createSink = function ({ THREE, scene, camera, mist, lead, mine, water, spray, sound, say, look, rocks, glow, ui, onEnd, onLost }) {
     const s = { beat: 'off', t: 0, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, cold: 0, breath: 1, pulls: 0, rope: 0, black: 0, muffle: 0, stride: 0, bot: null, tries: 0 };
-    let car = null, door = null, lamps = [], rope = null, crowd = [], faces = null, driver = null, head = null, bubbles = null,  clock = 0, beatHeart = 0, gasp = 0, spoken = new Set(), doorTurn = 0, hold = { x: 0, z: 0 }, lampOn = true;
+    let car = null, door = null, lamps = [], rope = null, crowd = [], spirals = [], driver = null, head = null, bubbles = null,  clock = 0, beatHeart = 0, gasp = 0, spoken = new Set(), doorTurn = 0, hold = { x: 0, z: 0 }, lampOn = true;
     const once = (k, ...a) => { if (!spoken.has(k)) { spoken.add(k); say(...a); } }, set = b => { s.beat = b; s.t = 0; ui.act(''); };
 
     /** Needs the pickup model; called while 1-1 is being played. */
@@ -57,11 +26,9 @@
       body.traverse(q => { if (!q.isMesh) return; const n = q.material.name; if (n === 'Headlight' || n === 'Indicator' || n === 'Taillight') { q.material = q.material.clone(); q.material.emissive.set(n === 'Headlight' ? '#ffe9b8' : n === 'Indicator' ? '#ff8a1c' : '#ff1808'); lamps.push([q.material, n]); } });
       for (const [x, z] of [[.85, 1.62], [-.85, 1.62], [.85, -1.68], [-.85, -1.68]]) { const w = models.offroad_wheel_mid.clone(true); w.position.set(x, .44, z); if (x < 0) w.rotation.y = Math.PI; car.add(w); }
       car.position.set(CAR.x, CAR.y, CAR.z); car.rotation.set(CAR.pitch, CAR.yaw, CAR.roll); scene.add(car);
-      driver = models.driver; const bone = dress(THREE, driver, { shirt: '#39423a', pants: '#23282c', skin: '#c9b3a6', hair: '#15110e' }, { thL: [-1.45, 0, 0], thR: [-1.45, 0, 0], knL: [.55, 0, 0], knR: [.55, 0, 0], spine: [.10, 0, 0], shL: [-.75, 0, .35], shR: [-.75, 0, -.35], elL: [-.35, 0, 0], elR: [-.35, 0, 0] }); head = bone.head;
-      driver.scale.setScalar(.88); rugged(THREE, driver, bone); driver.position.set(.40, .02, .13); car.add(driver);
-      faces = createFaces(THREE, models.figure); for (let i = 0; i < BELOW.length; i++) { const g = faces.make(i); scene.add(g); crowd.push(g); }
-      rope = new THREE.Group(); const mat = new THREE.MeshStandardMaterial({ color: '#d9a514', roughness: .8, emissive: '#5a4204', emissiveIntensity: .5 }), pts = Array.from({ length: 14 }, (_, i) => new THREE.Vector3(Math.sin(i * .55) * .05, i * .42, Math.cos(i * .4) * .05));
-      rope.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, .017, 7), mat)); const loop = new THREE.Mesh(new THREE.TorusGeometry(.12, .018, 10, 36), mat); loop.scale.y = 1.35; loop.position.y = -.16; rope.add(loop); scene.add(rope);
+      driver = models.driver_man; driver.traverse(q => { q.frustumCulled = false; }); head = driver.getObjectByName('head'); driver.position.set(.40, .02, .13); car.add(driver);
+      for (const n of World.DROWNED) { const g = models[n]; g.traverse(q => { q.frustumCulled = false; if (q.isMesh && q.material.name === 'SpiralFace') { const t = q.material.map; t.center.set(.5, .5); q.material.emissiveMap = t; spirals.push(t); } }); scene.add(g); crowd.push(g); }
+      rope = models.rescue_rope; scene.add(rope);
       const n = 260, p = new Float32Array(n * 3); for (let i = 0; i < p.length; i++) p[i] = (Math.random() - .5) * 7; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
       bubbles = new THREE.Points(g, new THREE.PointsMaterial({ color: '#b9d6c8', size: .045, map: glow, transparent: true, opacity: .55, depthWrite: false })); bubbles.frustumCulled = false; scene.add(bubbles); hide();
     }
@@ -139,14 +106,14 @@
       const blink = time % .9 < .5, flicker = s.beat === 'out' ? (s.t < 5 ? 1 : s.t < 5.3 ? 0 : s.t < 8 ? 1 : 0) : 1; if (lampOn !== !!flicker && s.beat === 'out') sound.burst(.05, 3000, .06); lampOn = !!flicker;
       for (const [m, n] of lamps) m.emissiveIntensity = flicker * (n === 'Indicator' ? (blink ? 2.2 : .05) : n === 'Headlight' ? 1.6 : 1.2);
       // it stands there only while nobody could be sure of it
-      faces.turn(time);
+      spirals.forEach((t, i) => { t.rotation = time * [.35, -.22, .28][i % 3]; });
       if (s.beat === 'under' || s.beat === 'rope' && s.y < -.1) crowd.forEach((g, i) => {      // closer, and more of them, only while you look away; stare at one and it backs off into the murk
         const at = g.userData.at, dx = at[0] - s.x, dz = at[1] - s.z, n = Math.hypot(dx, dz), look = Math.cos(s.yaw - Math.atan2(dx, dz)), seen = look > .30;
         if (s.beat === 'under') {
           if (i ? !seen && s.t > 3.5 + i * .55 : s.t > 1.6) g.visible = true;
           const go = !g.visible || s.t < 4 ? 0 : !seen && n > NEAREST + i % 4 * .3 ? -.7 : look > .93 && n < FARTHEST ? .45 : 0; if (go) { const x = at[0] + dx / n * dt * go, z = at[1] + dz / n * dt * go; if (go < 0 || L.height(x, z) < -2.6) { at[0] = x; at[1] = z; } }
         }
-        g.position.set(at[0], Math.max(L.height(at[0], at[1]), HANG_DEPTH - 1.36) + (i % 3 === 2 ? .18 + Math.sin(time * .5 + i) * .08 : 0), at[1]); g.rotation.set(0, Math.atan2(-dx, -dz) + (faces.turned[i] ? 2.7 : 0) + Math.sin(time * .3 + i) * .06, Math.sin(time * .6 + i * 2) * .04);
+        g.position.set(at[0], Math.max(L.height(at[0], at[1]), HANG_DEPTH - 1.36) + (i % 3 === 2 ? .18 + Math.sin(time * .5 + i) * .08 : 0), at[1]); g.rotation.set(0, Math.atan2(-dx, -dz) + (TURNED.includes(i) ? 2.7 : 0) + Math.sin(time * .3 + i) * .06, Math.sin(time * .6 + i * 2) * .04);
       });
       else if (s.beat !== 'lost') for (const g of crowd) g.visible = false;
       if (bubbles.visible) { const p = bubbles.geometry.attributes.position; for (let i = 0; i < p.count; i++) { let y = p.getY(i) + dt * (.12 + i % 7 * .03); if (y > 3.5) y -= 7; p.setY(i, y); } p.needsUpdate = true; bubbles.position.set(s.x, Math.min(s.y, -3.6), s.z); }

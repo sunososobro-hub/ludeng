@@ -11,12 +11,13 @@
 | `js/water.js` | 水面、雨、水花、擋風玻璃水珠 |
 | `js/world.js` | 模型載入（先 R2，抓不到用 `models/`）、石頭和樹的擺法、車 |
 | `js/sink.js` | 1-2 全部：走路、游泳、拉車門、凍僵、水下找繩子、上岸。數字都在檔案開頭 |
-| `js/faces.js` | 水裡那九個人：體型、衣服、頭髮、站姿都在 `PEOPLE`；只在水裡出現，故意看不清楚 |
 | `js/sound.js` | 聲音，全部即時合成 |
 | `js/main.js` | 流程、對白、畫面 |
 | `partmoor/` | 共用零件的複製品，不要在這裡改 |
 
-- `js/main.js` 的 `GAME`：在 meshmoor 開好 `games/<名字>/version.json` 後填上，模型版本就由那裡決定；空白時用最新版。
+- **模型都在 [meshmoor](https://github.com/sunososobro-hub/meshmoor)，從 R2 下載，不要在這裡做模型。** 要換模型：在 meshmoor 改、推，再把它的 `games/ludeng/version.json` 換成新 commit，遊戲不用重新部署。
+- `models/` 是抓不到 R2 時用的備份。meshmoor 改過後跑 `node tools/sync-models.mjs <meshmoor 資料夾>` 更新。
+- 水裡那九個人、皮卡駕駛、救命繩：meshmoor 的 `tools/drowned/build.mjs`。他們只在水裡出現，故意看不清楚。
 - 改了關卡或開車手感：`node test/bots.js`。跟車要過得去，亂猜要熄火。
 - 改了 1-2：`PLAYWRIGHT=<playwright-core> node test/sink.mjs <輸出資料夾>`，機器人會從頭玩到尾。手機版加 `TOUCH=1 W=844 H=390`。
 - 改了石頭或地形：`node test/stuck.js`，車不能被夾死。
