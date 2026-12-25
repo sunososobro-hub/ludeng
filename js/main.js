@@ -2,6 +2,7 @@
 (async function () {
   const L = Level, D = Drive, W = Water, P = Partmoor, $ = s => document.querySelector(s), { clamp, mix, smooth } = L;
   const GAME = 'ludeng';                    // meshmoor's games/ludeng/version.json decides which models players get
+  const ONLINE = 'https://raw.githubusercontent.com/sunososobro-hub/ludeng/main/tuning.json';   // see README: change it without a deploy
   const EYE = [.36, 1.50, -.21], FOG_CLEAR = [8, 360], REACH = [190, 150, 115], VIEW = [1, .8, .6], FOG_LOST = [2, 34], FINISH_Z = 290, ZONE = 40;
   const q = new URLSearchParams(location.search), canvas = $('#view');
 
@@ -26,10 +27,11 @@
   loading.step('models'); window.createImageBitmap = undefined;   // makes the loader use plain <img>, which strict pages allow
   const models = await World.openModels(THREE, { game: GAME, base: q.get('models') || undefined }), m = {}, pics = new THREE.TextureLoader();
   const picture = f => new Promise((ok, bad) => pics.load('models/base/textures/ground/' + f, t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; ok(t); }, undefined, bad)), tex = {};
+  const tuning = P.loadConfig({ files: ['tuning.json', q.has('test') && !q.has('online') ? null : ONLINE], section: 'feel', limits: TuneLimits, timeoutMs: 4000 });   // the online file wins; tests stay with the local one
   try {
     await Promise.all([...Object.keys(World.FILES).filter(n => !World.LATER.includes(n)).map(async n => { m[n] = await models.load(n); }), picture('gravel_1024_c.webp').then(t => { t.encoding = THREE.sRGBEncoding; tex.c = t; }), picture('gravel_1024_n.webp').then(t => { tex.n = t; })]);
   } catch (e) { console.error(e); loading.fail(); return; }
-  loading.step('build'); await new Promise(r => setTimeout(r, 30));
+  Object.assign(Tune, await tuning); loading.step('build'); await new Promise(r => setTimeout(r, 30));
 
   // --- valley
   scene.add(World.ground(THREE, tex));
@@ -64,7 +66,7 @@
     dug: { h: '陷到底了', p: '輪子整個埋進沙裡。輕輕踩就好，空轉只會越挖越深。', go: '再一次' },
     end3: { h: '出來了', p: '', go: '從頭再來' } };
   const device = P.createScreen({ onChange() { resize(); thumb(); } });   // computer, upright phone or sideways phone; also told when the phone is turned
-  const button = P.placeAction($('#act'), { side: 'center', right: 28, bottom: 92, avoid: [$('#gauge'), $('#say')] }), thumb = () => { button.side = part === 3 || part === 2 && device.touch ? 'right' : 'center'; };
+  const button = P.placeAction($('#act'), { side: 'center', right: Tune.buttonRight, bottom: Tune.buttonUp, avoid: [$('#gauge'), $('#say')] }), thumb = () => { button.side = part === 3 || part === 2 && device.touch ? 'right' : 'center'; };
   function panel(name) { const t = TEXT[name]; $('#panel').hidden = !t; $('#hud').classList.toggle('on', !t); if (!t) return; $('#panel h1').textContent = t.h; $('#text').textContent = t.p; $('#text').hidden = !t.p; $('.go').textContent = t.go; $('#back').hidden = name !== 'pause' || part > 1; $('#skip').hidden = name !== 'start' || !seen('1-2'); $('#skip3').hidden = name !== 'start' || !seen('1-3');
     $('#keys').textContent = !t.keys ? '' : part > 1 ? (device.touch ? '左手滑動走路，在車上往前推是油門。右手滑動看旁邊，黃色按鈕是動作。' : 'W A S D 走路，在車上 W 是油門。拖曳滑鼠看旁邊，空白鍵是動作。') : device.touch ? '左手拇指按住滑動：往前是油門，往後倒車，左右轉彎。右手滑動看旁邊。' : 'W 油門、S 倒車、A D 轉彎，方向鍵也可以，R 回到溪邊。按住滑鼠拖曳看旁邊。'; $('.go').focus({ preventScroll: true }); }
   const seen = n => { try { return localStorage.getItem('ludeng-' + n) === '1'; } catch { return false; } }, reached = n => { try { localStorage.setItem('ludeng-' + n, '1'); } catch { /* only a shortcut */ } };
@@ -116,7 +118,7 @@
   $('#back').onclick = goBack; $('.go').onclick = press; $('#pause').onclick = () => pause.add('menu');
   addEventListener('blur', () => { if (!device.touch && mode === 'drive' && !q.has('test')) pause.add('blur'); });   // keys go elsewhere now: say so instead of ignoring them
   addEventListener('keydown', e => { if (e.code === 'KeyR' && !e.ctrlKey && !e.metaKey) goBack(); else if (e.code === 'Escape' || e.code === 'KeyP') { if (mode !== 'drive') return; pause.paused ? press() : pause.add('menu'); } });
-  const input = P.createInput(canvas, { pointerLock: false, leftFrac: .5, touchLook: .004, mouseLook: .003, onTap(x, y) { if (part === 2 && mode === 'drive' && !pause.paused) sink.tap(x, y, device.width, device.height); }, onLook(dx, dy) { if (part === 2 || part === 3 && sand.onFoot()) { look.dx += dx; look.dy += dy; return; } look.x = clamp(look.x - dx, -1.9, 1.9); look.y = clamp(look.y - dy, -.5, .45); look.idle = 0; } });
+  const input = P.createInput(canvas, { pointerLock: false, leftFrac: .5, touchLook: Tune.lookTouch, mouseLook: Tune.lookMouse, onTap(x, y) { if (part === 2 && mode === 'drive' && !pause.paused) sink.tap(x, y, device.width, device.height); }, onLook(dx, dy) { if (part === 2 || part === 3 && sand.onFoot()) { look.dx += dx; look.dy += dy; return; } look.x = clamp(look.x - dx, -1.9, 1.9); look.y = clamp(look.y - dy, -.5, .45); look.idle = 0; } });
 
   // --- placing a truck on the ground, on springs
   const bump = (x, z) => L.height(x, z) + L.noise(x * 1.7, z * 1.7) * .035 + L.noise(x * .8 + 5, z * .8) * .04;

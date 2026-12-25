@@ -1,5 +1,5 @@
 // node test/bots.js : drives the level without a screen. Following the truck must work; guessing must not.
-require('../js/level.js'); require('../js/drive.js'); const L = Level, D = Drive;
+require('../js/level.js'); require('./tune.js'); require('../js/drive.js'); const L = Level, D = Drive;
 function run(name, aim, max = 260) {
   const p = D.createPlayer(), q = D.createLead(); D.restart(p, q, -1); let t = 0, tries = 0, lost = 0, peak = 0, wet = 0;
   for (; t < max; t += 1 / 60) {

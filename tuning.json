@@ -1,0 +1,13 @@
+{ "feel": {
+  "drySpeed": 8, "wadeSpeed": 5,
+  "lostNear": 21, "lostFar": 40,
+  "walk": 3.6, "swim": 1.55,
+  "doorPulls": 7, "ropePulls": 13,
+  "grab": 0.24, "phoneGrab": 0.44,
+  "breath": 24, "phoneBreath": 32,
+  "phoneTurn": 1.5, "phoneToward": 1.7, "phoneTap": 90,
+  "sandWalk": 2.9, "phoneReach": 1.35,
+  "pedalDown": 0.75, "pullTime": 3.2, "restTime": 1.9, "pullNeed": 6.6,
+  "lookTouch": 0.004, "lookMouse": 0.003,
+  "buttonRight": 28, "buttonUp": 92
+} }

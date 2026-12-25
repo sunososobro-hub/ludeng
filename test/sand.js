@@ -1,5 +1,5 @@
 // node test/sand.js : plays the rules of level 1-3 without a screen. Listening to the strap must get you out; keeping the gas down must bury you.
-require('../js/level.js'); require('../js/sand.js'); let bad = 0; const DT = 1 / 60;
+require('../js/level.js'); require('./tune.js'); require('../js/sand.js'); let bad = 0; const DT = 1 / 60;
 function play(name, press, { first = false, want, max = 90 }) {
   const s = createSandRules(); s.begin(); if (!first) { s.leave(); for (let i = 0; i < 4; i++) for (let k = 0; k < Sand.DIGS; k++) s.dig(i); s.strap = 2; if (!s.ready()) { bad++; console.log('not ready after digging'); } s.enter(); }
   let t = 0, seen = []; while (t < max && !s.lost && s.beat !== 'free') { seen.push(s.pulling); const n = seen.length; s.step(DT, press(s, t, n > 15 ? seen[n - 15] : false) ? 1 : 0); t += DT; }   // the player sees everything a quarter of a second late

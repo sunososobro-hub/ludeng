@@ -5,7 +5,7 @@ const step = n => { for (let i = 0; i < n; i++) { test.step(1 / 60); test.show(1
 await fingers({ root: path.resolve(import.meta.dirname, '..'), out: process.argv[2], query: '?test', ready: '.go', frame: f => f.get(step, 1), async play(t) {
   const { get, check, W, H } = t, tick = n => get(step, n), beat = () => get(() => test.sink.state.beat), noButton = () => get(() => document.querySelector('#act').hidden), shot = async n => { await get(() => { test.draw(); }); await t.page.waitForTimeout(250); await t.shot(n); };
   await get(() => test.toPart2()); check(await beat() === 'bank', 'on the bank'); await tick(40); await shot('1bank');
-  await get(() => { const s = test.sink.state; s.x = -13.1; s.z = 229.6; s.beat = 'door'; s.t = 0; s.pulls = 6; s.yaw = Math.PI; s.pitch = 0; }); await tick(2); await t.tapOn('#act'); await tick(60 * 9); await get(() => { const s = test.sink.state; if (s.ropeYaw > 0) s.ropeYaw *= -1; }); await tick(60 * 2.6);
+  await get(() => { const s = test.sink.state; s.x = -13.1; s.z = 229.6; s.beat = 'door'; s.t = 0; s.pulls = Math.ceil(Tune.doorPulls) - 1; s.yaw = Math.PI; s.pitch = 0; }); await tick(2); await t.tapOn('#act'); await tick(60 * 9); await get(() => { const s = test.sink.state; if (s.ropeYaw > 0) s.ropeYaw *= -1; }); await tick(60 * 2.6);
   check(await beat() === 'under' && await noButton(), 'under water, looking away'); await shot('2under');
   // find the rope with one swipe on the right half, then tap the rope itself, not the button
   const turn = () => get(() => { const s = test.sink.state, a = s.ropeYaw - s.yaw; return Math.atan2(Math.sin(a), Math.cos(a)); }); let n = 0;

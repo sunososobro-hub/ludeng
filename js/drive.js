@@ -1,12 +1,11 @@
 /* How the trucks move. No three.js here: the same code runs in the game and in test/bots.js. */
 (function (G) {
-  const L = G.Level, { clamp, smooth, mix } = L;
+  const T = G.Tune, L = G.Level, { clamp, smooth, mix } = L;
   const WHEELBASE = 2.35, MAX_STEER = .56;
-  const DRY_SPEED = 8, WADE_SPEED = 5, SWIM_SPEED = 2, REVERSE = 3;
+  const SWIM_SPEED = 2, REVERSE = 3;
   const INTAKE = .62;            // water this deep around the engine starts to get in
   const DRAIN = .45;             // how fast it dries again, per second
   const CURRENT = .55;           // sideways push of the river, m/s per metre of depth
-  const LOST_NEAR = 21, LOST_FAR = 40;   // the mist starts when the yellow truck is this far away, and is thickest here
 
   function createPlayer() {
     return { x: 0, z: 0, yaw: 0, v: 0, steer: 0, flood: 0, dead: false, rolled: 0, hit: 0, depth: 0,
@@ -15,7 +14,7 @@
   /** drive: {turn: -1 left .. 1 right, gas: -1..1}; rocks: [{x, z, r}]; other: the truck in front */
   function stepPlayer(p, drive, dt, rocks, other) {
     const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), nose = L.depth(p.x + fx * 1.2, p.z + fz * 1.2), mid = L.depth(p.x, p.z), d = p.depth = Math.max(mid, nose * .9);
-    const gas = p.dead ? 0 : drive.gas, top = d < .02 ? DRY_SPEED : d < .45 ? WADE_SPEED : mix(WADE_SPEED, SWIM_SPEED, smooth(.45, 1.1, d));
+    const gas = p.dead ? 0 : drive.gas, top = d < .02 ? T.drySpeed : d < .45 ? T.wadeSpeed : mix(T.wadeSpeed, SWIM_SPEED, smooth(.45, 1.1, d));
     const want = gas >= 0 ? gas * top : gas * REVERSE, braking = want * p.v < 0 || Math.abs(want) < Math.abs(p.v) && gas * p.v < 0;
     const rate = p.dead ? 2.5 : braking ? 8 : Math.abs(want) > Math.abs(p.v) ? 3 : 2 + d * 3;
     p.v += clamp(want - p.v, -rate * dt, rate * dt);
@@ -57,7 +56,7 @@
     q.waiting = q.v < .3; q.s = Math.min(L.wayLength, q.s + q.v * dt); q.rolled += q.v * dt;
     Object.assign(q, L.wayAt(q.s)); q.yaw = L.wayYaw(q.s);
   }
-  const lostTarget = gap => smooth(LOST_NEAR, LOST_FAR, gap);
+  const lostTarget = gap => smooth(T.lostNear, T.lostFar, gap);
   /** Start of a try: behind the yellow truck at the last dry stop. try 0 is the very beginning. */
   function restart(p, q, n) { if (n < 0) { q.place(L.sAtZ(12), 0); p.place(L.sAtZ(12) - 10); } else { const g = L.CROSSINGS[n]; q.place(gateS[g], g); p.place(gateS[g] - 10); } }
   G.Drive = { createPlayer, stepPlayer, createLead, stepLead, lostTarget, restart, gateS, INTAKE };

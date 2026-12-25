@@ -1,14 +1,13 @@
 /* Level 1-2: the pickup has slid into the pool. You go in after it, the cold takes you, and a rope gets you out.
  * Beats: bank -> water -> door -> frozen -> under -> rope -> out -> end. main.js owns the page, the scene and the frame loop. */
 (function (G) {
-  const L = G.Level, { clamp, mix, smooth } = L;
+  const T = G.Tune, L = G.Level, { clamp, mix, smooth } = L;
   const START = { x: -14.5, z: 247, yaw: Math.PI - .12 }, CAR = { x: -12.5, y: -1.12, z: 228, yaw: -Math.PI / 2, pitch: .15, roll: -.07 };
   const DOOR = { x: -13, z: 229.6 };              // where you hang on to the driver's door
   const EYE = 1.62, FLOAT = .16, SWIM_DEPTH = 1.42; // eye height on foot, above the water when swimming, and where your feet leave the ground
-  const WALK = 3.6, SWIM = 1.55, DRIFT = .42;
+  const DRIFT = .42;
   const COLD_TIME = 34;                             // seconds in deep water until the cold wins even if you never reach the door
-  const PULLS = 7, BREATH = 24, GRAB_ANGLE = .24, TOUCH = { grab: .44, breath: 32, turn: 1.5, toward: 1.7, tap: 90 },   // on a phone: looser grab, longer breath, the left thumb turns you too, and you can tap the rope itself (pixels)
-    ROPE_PULLS = 13, HANG_DEPTH = -2.15;
+  const HANG_DEPTH = -2.15;
   // Where they stand, [x, z]. The first is the one you see; the rest only ever turn up behind your back. They exist under water only.
   const BELOW = [[-13.4, 224.9], [-11.7, 225.2], [-15.2, 225.9], [-12.7, 223.2], [-14.6, 223.4], [-15.8, 224.4], [-11.1, 223.9], [-14.9, 233.9], [-12.2, 234.1]];
   const TURNED = [5, 8];                             // these two have their backs to you
@@ -46,20 +45,20 @@
     function ropeAngle() { const dx = rope.position.x - s.x, dy = rope.position.y + .15 - s.y, dz = rope.position.z - s.z, n = Math.hypot(dx, dy, dz) || 1, f = facing(); return Math.acos(clamp((dx * f[0] + dy * f[1] + dz * f[2]) / n, -1, 1)); }
     const atDoor = () => Math.hypot(s.x - DOOR.x, s.z - DOOR.z) < 1.2;
 
-    const reach = () => ui.touch() ? TOUCH.grab : GRAB_ANGLE, grab = () => { set('rope'); s.pulls = 0; sound.burst(.3, 900, .15); s.fromX = s.x; s.fromY = s.y; s.fromZ = s.z; };
+    const reach = () => ui.touch() ? T.phoneGrab : T.grab, grab = () => { set('rope'); s.pulls = 0; sound.burst(.3, 900, .15); s.fromX = s.x; s.fromY = s.y; s.fromZ = s.z; };
     const ropeSide = () => { const a = Math.atan2(rope.position.x - s.x, rope.position.z - s.z) - s.yaw; return Math.atan2(Math.sin(a), Math.cos(a)); };   // + = to your left
     /** The one action button: Space, E, a tap or a click. */
     function act() {
       if (s.beat === 'door') {
         s.pulls++; sound.burst(.35, 330, .18); doorTurn = Math.min(.16, s.pulls * .02); s.cold = Math.min(1, s.cold + .06);
-        if (s.pulls === 3) say('卡住了……再拉！', false, 2.5, '我'); if (s.pulls >= PULLS) { doorTurn = .2; set('frozen'); $say(); }
+        if (s.pulls === 3) say('卡住了……再拉！', false, 2.5, '我'); if (s.pulls >= T.doorPulls) { doorTurn = .2; set('frozen'); $say(); }
       } else if (s.beat === 'under' && rope.visible && ropeAngle() < reach()) grab();
-      else if (s.beat === 'rope') { s.pulls++; s.rope = Math.min(1, s.rope + 1 / ROPE_PULLS); sound.burst(.16, 600, .2); }
+      else if (s.beat === 'rope') { s.pulls++; s.rope = Math.min(1, s.rope + 1 / T.ropePulls); sound.burst(.16, 600, .2); }
     }
     /** A tap on the picture itself, in pixels: on the rope it grabs, and while being hauled out it pulls. */
     function tap(px, py, w, h) {
       if (s.beat === 'rope' || s.beat === 'door') { act(); return true; } if (s.beat !== 'under' || !rope.visible) return false;
-      const p = tap.v = tap.v || new THREE.Vector3(); let hit = false; for (const up of [0, .25, .5, .8]) { p.set(rope.position.x, rope.position.y - .15 + up, rope.position.z).project(camera); if (p.z < 1 && Math.hypot((p.x + 1) / 2 * w - px, (1 - p.y) / 2 * h - py) < TOUCH.tap) hit = true; }
+      const p = tap.v = tap.v || new THREE.Vector3(); let hit = false; for (const up of [0, .25, .5, .8]) { p.set(rope.position.x, rope.position.y - .15 + up, rope.position.z).project(camera); if (p.z < 1 && Math.hypot((p.x + 1) / 2 * w - px, (1 - p.y) / 2 * h - py) < T.phoneTap) hit = true; }
       if (hit) grab(); return hit;
     }
     const $say = () => say('', false, 0);
@@ -67,10 +66,10 @@
     function step(dt, move) {
       s.t += dt; clock += dt; if (s.bot) move = s.bot(s) || move;
       const depth = L.depth(s.x, s.z), swim = depth > SWIM_DEPTH;
-      if (s.beat === 'under' && ui.touch()) { if (rope.visible && -look.dx * ropeSide() > 0) look.dx *= TOUCH.toward; s.yaw -= move.x * TOUCH.turn * dt; }
+      if (s.beat === 'under' && ui.touch()) { if (rope.visible && -look.dx * ropeSide() > 0) look.dx *= T.phoneToward; s.yaw -= move.x * T.phoneTurn * dt; }
       s.yaw -= look.dx; look.dx = 0; s.pitch = clamp(s.pitch - look.dy, -1.35, 1.35); look.dy = 0;
       if (s.beat === 'bank' || s.beat === 'door') {
-        const slow = (swim ? SWIM : WALK * mix(1, .34, smooth(.12, 1.2, depth))) * mix(1, .55, s.cold), f = [Math.sin(s.yaw), Math.cos(s.yaw)];
+        const slow = (swim ? T.swim : T.walk * mix(1, .34, smooth(.12, 1.2, depth))) * mix(1, .55, s.cold), f = [Math.sin(s.yaw), Math.cos(s.yaw)];
         let vx = (f[0] * move.y - f[1] * move.x) * slow, vz = (f[1] * move.y + f[0] * move.x) * slow;
         if (depth > .3) { const k = L.riverSlope(s.z), n = Math.hypot(k, 1), d = DRIFT * smooth(.3, 1.3, depth); vx -= k / n * d * .5; vz -= d / n; }
         if (s.beat === 'door') { vx += (DOOR.x - s.x) * 3; vz += (DOOR.z - s.z) * 3; }     // hanging on to the handle
@@ -90,9 +89,9 @@
         s.muffle = smooth(0, .35, s.t); s.cold = 1; s.y += (mix(FLOAT - .02, -.42, smooth(1.4, 3.4, s.t)) - s.y) * Math.min(1, dt * 3); s.z += dt * .12; s.pitch += (.12 - s.pitch) * dt;
         if (s.t > 3.6) sinkDown();
       } else if (s.beat === 'under') {
-        s.y += (HANG_DEPTH - s.y) * Math.min(1, dt * .55); s.x += Math.sin(clock * .7) * .03 * dt; s.breath = Math.max(0, s.breath - dt / (ui.touch() ? TOUCH.breath : BREATH)); s.muffle = 1;
+        s.y += (HANG_DEPTH - s.y) * Math.min(1, dt * .55); s.x += Math.sin(clock * .7) * .03 * dt; s.breath = Math.max(0, s.breath - dt / (ui.touch() ? T.phoneBreath : T.breath)); s.muffle = 1;
         const a = s.ropeYaw, drop = smooth(4.2, 7, s.t); if (s.t > 4.2) { if (!rope.visible) { rope.visible = true; sound.burst(.5, 420, .5); } rope.rotation.y = a; rope.position.set(s.x + Math.sin(a) * 1.25 + Math.sin(clock * .9) * .10, mix(.3, s.y + .12, drop), s.z + Math.cos(a) * 1.25 + Math.cos(clock * .7) * .10); }
-        if (s.t > 5) once('rope', '抓……繩……子……', false, 3.5, '上面'); if (s.t > (ui.touch() ? 7.5 : 10)) once('hint', ui.touch() ? (ropeAngle() < TOUCH.grab ? '直接點繩子，或按「抓住繩子」。' : `繩子在${ropeSide() > 0 ? '左' : '右'}邊，往${ropeSide() > 0 ? '左' : '右'}滑。`) : '拖曳滑鼠看旁邊，找黃色的繩子。', false, 5, '提示');
+        if (s.t > 5) once('rope', '抓……繩……子……', false, 3.5, '上面'); if (s.t > (ui.touch() ? 7.5 : 10)) once('hint', ui.touch() ? (ropeAngle() < T.phoneGrab ? '直接點繩子，或按「抓住繩子」。' : `繩子在${ropeSide() > 0 ? '左' : '右'}邊，往${ropeSide() > 0 ? '左' : '右'}滑。`) : '拖曳滑鼠看旁邊，找黃色的繩子。', false, 5, '提示');
         if (rope.visible) ui.act(ropeAngle() < reach() ? '抓住繩子' : ''); if (s.breath <= 0) { s.tries++; set('lost'); onLost(); }
       } else if (s.beat === 'rope') {
         s.rope = Math.max(0, s.rope - dt * .035); const e = smooth(0, 1, s.rope), up = smooth(0, .55, s.rope), gx = mix(s.fromX, SHORE.x, smooth(.3, 1, e)), gz = mix(s.fromZ, SHORE.z, smooth(.3, 1, e)), k = Math.min(1, dt * 5);

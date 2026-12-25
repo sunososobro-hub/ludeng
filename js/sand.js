@@ -2,15 +2,15 @@
  * Beats: stuck (at the wheel) -> foot (dig four wheels, hook up the strap) -> pull (light gas, together with the yellow truck) -> free -> end.
  * createSandRules has no three.js in it, so test/sand.js can play it in node. main.js owns the page and the frame loop. */
 (function (G) {
-  const L = G.Level, { clamp, mix, smooth } = L;
+  const T = G.Tune, L = G.Level, { clamp, mix, smooth } = L;
   const Z_ME = 265, GAP_FAR = 18, GAP_NEAR = 11, BACKING = 1.7;  // where you are stuck; the yellow truck starts this far ahead and backs up to this
   const WHEEL = [[.8, 1.2], [-.8, 1.2], [.8, -1.15], [-.8, -1.15]], DIGS = 4;
-  const PEDAL_DOWN = .75, PEDAL_UP = 1.5;                        // the pedal follows your key or thumb this fast, per second: that is what makes "a little gas" possible on a keyboard
+  const PEDAL_UP = 1.5;                        // the pedal follows your key or thumb this fast, per second: that is what makes "a little gas" possible on a keyboard
   const GREEN = [.26, .62];                                      // grips. Below: nothing happens. Above: the wheels spin
   const START_SINK = .35, DUG_SINK = .25, SINK_FIRST = .13, SINK_SPIN = .15, SINK_SPIN_MORE = .55, SINK_LONELY = .21;   // 1 = down to the axles
-  const LEAD_IN = 3.2, PULL = 3.2, REST = 1.9, NEED = 6.6;       // seconds: before the first pull, one pull, the pause, and how much good pulling gets you out
+  const LEAD_IN = 3.2;                                           // seconds before the first pull
   const OUT_METRES = 3.4, FREE_TIME = 5;
-  const WALK = 2.9, EYE = 1.62, REACH_WHEEL = 1.4, REACH_HOOK = 1.7, REACH_DOOR = 1.5, TOUCH_REACH = 1.35;   // thumbs are less exact: everything can be reached from this much farther on a phone
+  const EYE = 1.62, REACH_WHEEL = 1.4, REACH_HOOK = 1.7, REACH_DOOR = 1.5;
 
   G.createSandRules = function () {
     const s = { beat: 'off', t: 0, pedal: 0, sink: START_SINK, out: 0, dug: [0, 0, 0, 0], strap: 0, pulling: false, tight: 0, spin: 0, pulls: 0, floored: 0, lost: false };   // strap: 0 on the yellow truck, 1 in your hand, 2 on your bumper
@@ -22,14 +22,14 @@
     s.leave = () => { s.pedal = s.spin = 0; set('foot'); }; s.enter = () => { s.pedal = 0; s.sink = DUG_SINK; set('pull'); };
     s.dig = i => { if (s.dug[i] < DIGS) { s.dug[i]++; s.sink = Math.max(DUG_SINK, s.sink - .012); } };
     s.step = (dt, gas) => {
-      s.t += dt; const cab = s.beat === 'stuck' || s.beat === 'pull', to = cab ? clamp(gas, 0, 1) : 0; s.pedal += clamp(to - s.pedal, -PEDAL_UP * dt, PEDAL_DOWN * dt);
+      s.t += dt; const cab = s.beat === 'stuck' || s.beat === 'pull', to = cab ? clamp(gas, 0, 1) : 0; s.pedal += clamp(to - s.pedal, -PEDAL_UP * dt, T.pedalDown * dt);
       if (s.beat === 'stuck') { s.spin = s.pedal > .08 ? s.pedal * 9 : 0; s.floored += s.pedal > .3 ? dt : 0; s.sink += Math.max(0, s.pedal - .1) * SINK_FIRST * dt; }
       else if (s.beat === 'pull') {
-        const c = s.t - LEAD_IN, k = c < 0 ? -1 : Math.floor(c / (PULL + REST)), was = s.pulling; s.pulling = c >= 0 && c - k * (PULL + REST) < PULL; if (s.pulling && !was) s.pulls = k + 1;
+        const c = s.t - LEAD_IN, k = c < 0 ? -1 : Math.floor(c / (T.pullTime + T.restTime)), was = s.pulling; s.pulling = c >= 0 && c - k * (T.pullTime + T.restTime) < T.pullTime; if (s.pulling && !was) s.pulls = k + 1;
         s.tight += clamp((s.pulling ? 1 : 0) - s.tight, -2.2 * dt, 2.8 * dt);
         const over = s.pedal - GREEN[1], grip = s.pedal >= GREEN[0] && over <= 0;
-        if (over > 0) { s.spin = 5 + over * 16; s.sink += (SINK_SPIN + over * SINK_SPIN_MORE) * dt; s.out = Math.max(0, s.out - dt / NEED * .25); }
-        else if (s.tight > .6) { s.spin = grip ? .9 : 0; if (grip) { s.out += dt / NEED; s.sink = Math.max(.05, s.sink - .05 * dt); } }
+        if (over > 0) { s.spin = 5 + over * 16; s.sink += (SINK_SPIN + over * SINK_SPIN_MORE) * dt; s.out = Math.max(0, s.out - dt / T.pullNeed * .25); }
+        else if (s.tight > .6) { s.spin = grip ? .9 : 0; if (grip) { s.out += dt / T.pullNeed; s.sink = Math.max(.05, s.sink - .05 * dt); } }
         else { s.spin = grip ? 2.5 : 0; if (grip) s.sink += SINK_LONELY * dt; }
         if (s.out >= 1) { s.out = 1; s.spin = 0; set('free'); }
       } else s.spin = 0;
@@ -44,7 +44,7 @@
     let built = false, patch, heaps = [], pits = [], strapMesh, grit, baseMe = 0, baseHim = 0, gap = GAP_FAR, idle = 0, black = 0, freeV = 0, gritDebt = 0;
     const once = (k, ...a) => { if (!spoken.has(k)) { spoken.add(k); say(...a); return true; } };
     const at = (o, a, b) => { const f = Math.sin(o.yaw), c = Math.cos(o.yaw); return [o.x + f * b + c * a, o.z + c * b - f * a]; }, far = (o, a, b) => { const p = at(o, a, b); return Math.hypot(p[0] - eye.x, p[1] - eye.z); };
-    const onFoot = () => s.beat === 'foot', near = (d, r) => d < r * (ui.touch() ? TOUCH_REACH : 1); s.held = false;
+    const onFoot = () => s.beat === 'foot', near = (d, r) => d < r * (ui.touch() ? T.phoneReach : 1); s.held = false;
 
     function sandPicture() {
       const n = 256, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'), d = g.createImageData(n, n);
@@ -91,7 +91,7 @@
       if (s.strap === 1 && near(far(me, 0, 2.1), REACH_HOOK)) return ['掛上車頭', () => { s.strap = 2; sound.burst(.3, 1500, .12); idle = 0; }];
       if (s.strap === 0 && gap <= GAP_NEAR && near(far(him, 0, -2.1), REACH_HOOK)) return ['拿繩子', () => { s.strap = 1; sound.burst(.2, 700, .2); idle = 0; }];
       if (s.ready()) return near(far(me, 1.3, .2), REACH_DOOR) ? ['上車', () => { s.enter(); s.lastM = undefined; toCab(); sound.burst(.35, 300, .16); say('繩子拉緊你就輕踩，鬆了就放掉。', false, 4.2); }] : null;
-      let best = -1, d = REACH_WHEEL * (ui.touch() ? TOUCH_REACH : 1); WHEEL.forEach(([a, b], i) => { const q = far(me, a * 1.55, b + .3); if (s.dug[i] < DIGS && q < d) { d = q; best = i; } });
+      let best = -1, d = REACH_WHEEL * (ui.touch() ? T.phoneReach : 1); WHEEL.forEach(([a, b], i) => { const q = far(me, a * 1.55, b + .3); if (s.dug[i] < DIGS && q < d) { d = q; best = i; } });
       return best < 0 ? null : [`挖沙 ${s.dug[best]}/${DIGS}`, () => { s.dig(best); idle = 0; sound.burst(.28, 900, .22); const p = at(me, WHEEL[best][0] * 1.2, WHEEL[best][1] + .55), y = L.height(p[0], p[1]); for (let i = 0; i < 26; i++) grit.add(p[0], y + .08, p[1], (Math.random() - .5) * 1.6 + (eye.x - p[0]) * .5, 1 + Math.random() * 1.3, (Math.random() - .5) * 1.6, .015 + Math.random() * .03); if (s.allDug()) say(s.strap === 2 ? '好了，上車。' : '沙挖好了，再把我車尾的繩子掛到你車頭。', false, 4.5); }];
     }
     function act() { const o = offer(); if (o) o[1](); }
@@ -104,7 +104,7 @@
         if (s.floored > .5) once('stop', '別踩了，越踩越陷！下車，用挖的。', false, 5); else if (s.t > 5) once('try', '我卡住了……', false, 3, '我');
       } else if (beat === 'foot') {
         eye.yaw -= look.dx; look.dx = 0; eye.pitch = clamp(eye.pitch - look.dy, -1.35, 1.2); look.dy = 0;
-        const n = Math.max(1, Math.hypot(move.x, move.y)), fx = Math.sin(eye.yaw), fz = Math.cos(eye.yaw), vx = (fx * move.y - fz * move.x) / n * WALK, vz = (fz * move.y + fx * move.x) / n * WALK;
+        const n = Math.max(1, Math.hypot(move.x, move.y)), fx = Math.sin(eye.yaw), fz = Math.cos(eye.yaw), vx = (fx * move.y - fz * move.x) / n * T.sandWalk, vz = (fz * move.y + fx * move.x) / n * T.sandWalk;
         eye.x = clamp(eye.x + vx * dt, -26, 4); eye.z = clamp(eye.z + vz * dt, Z_ME - 12, Z_ME + 26);
         for (const r of rocks) { const dx = eye.x - r.x, dz = eye.z - r.z, q = Math.hypot(dx, dz), m = r.r + .4; if (q < m && q > .01) { eye.x = r.x + dx / q * m; eye.z = r.z + dz / q * m; } }
         for (const o of [me, him]) { const f = Math.sin(o.yaw), c = Math.cos(o.yaw), dx = eye.x - o.x, dz = eye.z - o.z, a = dx * c - dz * f, b = dx * f + dz * c, A = 1.22 - Math.abs(a), B = 2.3 - Math.abs(b); if (A > 0 && B > 0) { const q = A < B ? at(o, a + Math.sign(a || 1) * A, b) : at(o, a, b + Math.sign(b) * B); eye.x = q[0]; eye.z = q[1]; } }

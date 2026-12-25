@@ -7,6 +7,8 @@
 | 檔案 | 內容 |
 |---|---|
 | `js/level.js` | 溪谷地形、安全路線 `WAY`、假淺灘 `DECOYS`、深坑 `HOLES`、前車等人的位置 `GATES` |
+| `tuning.json` | 手感數字：車速、閉氣秒數、抓取距離、按鈕位置……改這裡不用部署，見「調手感」 |
+| `js/tune.js` | 每個手感數字的意思、預設值、最低和最高 |
 | `js/drive.js` | 開車、進水熄火、前車、起霧距離。數字都在檔案開頭 |
 | `js/water.js` | 水面、雨、水花、擋風玻璃水珠 |
 | `js/world.js` | 模型載入（先 R2，抓不到用 `models/`）、石頭和樹的擺法、車 |
@@ -23,9 +25,18 @@
 - 改了關卡或開車手感：`node test/bots.js`。跟車要過得去，亂猜要熄火。
 - 改了 1-2：`PLAYWRIGHT=<playwright-core> node test/sink.mjs <輸出資料夾>`，機器人會從頭玩到尾。手機版加 `TOUCH=1 W=844 H=390`。
 - 改了 1-3：`node test/sand.js`（聽繩子的要出得來，亂踩的要陷到底），再跑 `test/dig.mjs`，用法跟 `sink.mjs` 一樣。
-- 改了手機操作：`node test/phone.mjs <輸出資料夾>`，用真的滑動和點擊玩 1-2、1-3，直拿橫拿都測，中途還會轉向。手機的抓取範圍、閉氣時間在 `js/sink.js` 的 `TOUCH`。
+- 改了手機操作：`node test/phone.mjs <輸出資料夾>`，用真的滑動和點擊玩 1-2、1-3，直拿橫拿都測，中途還會轉向。手機的抓取範圍、閉氣時間在 `tuning.json`，`phone` 開頭的那些。
 - 改了石頭或地形：`node test/stuck.js`，車不能被夾死。
 - 改了畫面：`PLAYWRIGHT=<playwright-core> node test/shots.mjs <輸出資料夾>`；手機、按鍵、R2：`node test/play.mjs <輸出資料夾> <meshmoor 資料夾>`。
+
+## 調手感（不用部署）
+
+1. 改 `tuning.json`，一次只動一兩個數字。意思和範圍在 `js/tune.js`；超出範圍會夾回，名字打錯會忽略，遊戲不會壞。
+2. 跑 `node test/tune.js`、`node test/bots.js`、`node test/sand.js`：它們用新的數字玩一遍，過不了關就不要推。
+3. commit 訊息開頭一定要寫 `[CF-Pages-Skip]`，推 `main`。這個 commit 裡不要夾別的檔，不然那些檔不會上線。
+4. 大約 5 分鐘內生效，玩家重新整理就拿到。要還原就把數字改回去。
+
+遊戲開啟時從 GitHub 讀這個檔；讀不到就用部署時附的那份。加新的數字要先寫進 `js/tune.js`，那要部署一次。
 
 ## 上線
 
