@@ -23,6 +23,28 @@
     lock(0, .115, -.035, .092, .085, .115);
     return bone;
   }
+  /** The man at the wheel: heavy brows and stubble painted on the skin, a worn cap, broad shoulders. */
+  function rugged(THREE, root, bone) {
+    const skins = {}, v = new THREE.Vector3(), box = new THREE.Box3(); root.traverse(q => { if (q.isSkinnedMesh) skins[(Array.isArray(q.material) ? q.material[0] : q.material).name] = q; });
+    const iris = skins.Iris.geometry, ids = iris.index; for (let i = 0; i < ids.count; i++) box.expandByPoint(readPoint(iris.attributes.position, ids.getX(i), v));   // all parts share one list of points, so go by this part's own triangles
+    const eyeY = (box.min.y + box.max.y) / 2, eyeX = (box.max.x - box.min.x) / 2 - .006, front = box.max.z;
+    const g = skins.Skin.geometry = skins.Skin.geometry.clone(), P = g.attributes.position, C = new Float32Array(P.count * 3);
+    for (let i = 0; i < P.count; i++) {
+      readPoint(P, i, v); const x = Math.abs(v.x), face = smooth(front - .11, front - .06, v.z) * smooth(eyeY - .20, eyeY - .13, v.y);
+      const brow = face * (1 - smooth(.004, .010, Math.abs(v.y - eyeY - .021 + Math.max(0, x - eyeX) * .35))) * smooth(.008, .014, x) * (1 - smooth(eyeX + .020, eyeX + .030, x));
+      const jaw = face * (1 - smooth(eyeY - .058, eyeY - .042, v.y + (x > .035 ? (x - .035) * -.9 : 0))) * (.8 + L.noise(v.x * 260, v.y * 260) * .25);
+      const k = 1 - Math.min(.9, Math.max(brow * .85, jaw * .80)); C.set([k, k, k], i * 3);
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(C, 3)); skins.Skin.material.vertexColors = true; skins.Skin.material.needsUpdate = true;
+    const cap = new THREE.MeshStandardMaterial({ color: '#1f2a2e', roughness: .85, side: THREE.DoubleSide }); cap.color.convertSRGBToLinear();
+    const crown = new THREE.Mesh(new THREE.SphereGeometry(1, 26, 14, 0, Math.PI * 2, 0, Math.PI / 2), cap); crown.position.set(0, .098, .004); crown.scale.set(.094, .108, .122); crown.rotation.x = -.05; bone.head.add(crown);
+    const brim = new THREE.Mesh(new THREE.SphereGeometry(1, 22, 6, 0, Math.PI, 0, Math.PI / 2), cap); brim.position.set(0, .096, .075); brim.scale.set(.078, .016, .125); brim.rotation.x = .16; bone.head.add(brim);
+    const hair = new THREE.MeshStandardMaterial({ color: '#0d0b0a', roughness: .9 }); hair.color.convertSRGBToLinear(); const rest = new THREE.Vector3(); for (let b = bone.head; b && b.isBone; b = b.parent) rest.add(b.position);
+    const back = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 18), hair); back.position.set(0, .072, -.034); back.scale.set(.0885, .105, .108); bone.head.add(back);
+    for (const side of [-1, 1]) { const b = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[.010, .017, .008], [.024, .024, .006], [.042, .015, -.010]].map(([x, y, z]) => new THREE.Vector3(side * (eyeX - .024 + x), eyeY + y - rest.y, front + z - rest.z))), 10, .0042, 6), hair); b.scale.set(1, 1, 1); bone.head.add(b); }
+    root.scale.x *= 1.07;
+  }
+
 
   G.createSink = function ({ THREE, scene, camera, mist, lead, mine, water, spray, sound, say, look, rocks, glow, ui, onEnd, onLost }) {
     const s = { beat: 'off', t: 0, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, cold: 0, breath: 1, pulls: 0, rope: 0, black: 0, muffle: 0, stride: 0, bot: null, tries: 0 };
@@ -35,8 +57,8 @@
       body.traverse(q => { if (!q.isMesh) return; const n = q.material.name; if (n === 'Headlight' || n === 'Indicator' || n === 'Taillight') { q.material = q.material.clone(); q.material.emissive.set(n === 'Headlight' ? '#ffe9b8' : n === 'Indicator' ? '#ff8a1c' : '#ff1808'); lamps.push([q.material, n]); } });
       for (const [x, z] of [[.85, 1.62], [-.85, 1.62], [.85, -1.68], [-.85, -1.68]]) { const w = models.offroad_wheel_mid.clone(true); w.position.set(x, .44, z); if (x < 0) w.rotation.y = Math.PI; car.add(w); }
       car.position.set(CAR.x, CAR.y, CAR.z); car.rotation.set(CAR.pitch, CAR.yaw, CAR.roll); scene.add(car);
-      driver = models.driver; head = dress(THREE, driver, { shirt: '#7a3b22', pants: '#23282c', skin: '#c9b3a6', hair: '#15110e' }, { thL: [-1.45, 0, 0], thR: [-1.45, 0, 0], knL: [.55, 0, 0], knR: [.55, 0, 0], spine: [.10, 0, 0], shL: [-.75, 0, .35], shR: [-.75, 0, -.35], elL: [-.35, 0, 0], elR: [-.35, 0, 0] }).head;
-      driver.scale.setScalar(.88); driver.position.set(.40, .02, .13); car.add(driver);
+      driver = models.driver; const bone = dress(THREE, driver, { shirt: '#39423a', pants: '#23282c', skin: '#c9b3a6', hair: '#15110e' }, { thL: [-1.45, 0, 0], thR: [-1.45, 0, 0], knL: [.55, 0, 0], knR: [.55, 0, 0], spine: [.10, 0, 0], shL: [-.75, 0, .35], shR: [-.75, 0, -.35], elL: [-.35, 0, 0], elR: [-.35, 0, 0] }); head = bone.head;
+      driver.scale.setScalar(.88); rugged(THREE, driver, bone); driver.position.set(.40, .02, .13); car.add(driver);
       faces = createFaces(THREE, models.figure); for (let i = 0; i < BELOW.length; i++) { const g = faces.make(i); scene.add(g); crowd.push(g); }
       rope = new THREE.Group(); const mat = new THREE.MeshStandardMaterial({ color: '#d9a514', roughness: .8, emissive: '#5a4204', emissiveIntensity: .5 }), pts = Array.from({ length: 14 }, (_, i) => new THREE.Vector3(Math.sin(i * .55) * .05, i * .42, Math.cos(i * .4) * .05));
       rope.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, .017, 7), mat)); const loop = new THREE.Mesh(new THREE.TorusGeometry(.12, .018, 10, 36), mat); loop.scale.y = 1.35; loop.position.y = -.16; rope.add(loop); scene.add(rope);

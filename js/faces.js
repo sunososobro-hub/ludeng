@@ -57,6 +57,7 @@
   /** Where one point of a jointed model ends up. three.js r128 reads whole-number data without scaling it, so its own boneTransform() cannot be used here. */
   const FULL = { Int8Array: 127, Uint8Array: 255, Int16Array: 32767, Uint16Array: 65535 };
   function read(attribute, i, out, raw) { out.fromBufferAttribute(attribute, i); const a = attribute.data || attribute, k = FULL[(attribute.array || a.array).constructor.name], n = attribute.normalized ?? a.normalized; if (n && k && !raw) out.multiplyScalar(1 / k); return out; }
+  G.readPoint = read;
   let tmp = null;
   function posed(mesh, i, out) {
     const T = G.THREE; tmp = tmp || { i: new T.Vector4(), w: new T.Vector4(), p: new T.Vector3(), q: new T.Vector3(), m: new T.Matrix4() }; const at = mesh.geometry.attributes;
