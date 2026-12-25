@@ -51,7 +51,7 @@
   const shade = [lead, mine].map(() => { const s = new THREE.Mesh(new THREE.PlaneGeometry(3.1, 5.4).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: glow, color: 0, transparent: true, opacity: .75, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); s.renderOrder = -2; scene.add(s); return s; });
 
   // --- state
-  const me = D.createPlayer(), him = D.createLead(), sound = createSound(), pause = P.createPause({ audio: () => sound.context, onChange: p => { if (p && mode === 'drive') panel('pause'); } });
+  const me = D.createPlayer(), him = D.createLead(), sound = createSound(), pause = P.createPause({ audio: () => sound.context, onChange: p => { if (p && mode === 'drive') { timing?.frame(null); panel('pause'); } } });
   let part = 1, level = 0, mode = 'start', time = 0, lost = 0, tries = 0, crossing = -1, stallT = 0, splash = 0, look = { x: 0, y: 0, idle: 9, dx: 0, dy: 0 }, shake = 0, wetBefore = false, zoneShown = '';
   const said = new Set(), body = { a: { y: 0, p: 0, r: 0, vy: 0, vp: 0, vr: 0 }, b: { y: 0, p: 0, r: 0, vy: 0, vp: 0, vr: 0 } };
 
@@ -69,7 +69,7 @@
   const button = P.placeAction($('#act'), { side: 'center', right: Tune.buttonRight, bottom: Tune.buttonUp, avoid: [$('#gauge'), $('#say')] }), thumb = () => { button.side = part === 3 || part === 2 && device.touch ? 'right' : 'center'; };
   function panel(name) { const t = TEXT[name]; $('#panel').hidden = !t; $('#hud').classList.toggle('on', !t); if (!t) return; $('#panel h1').textContent = t.h; $('#text').textContent = t.p; $('#text').hidden = !t.p; $('.go').textContent = t.go; $('#back').hidden = name !== 'pause' || part > 1; $('#skip').hidden = name !== 'start' || !seen('1-2'); $('#skip3').hidden = name !== 'start' || !seen('1-3');
     $('#keys').textContent = !t.keys ? '' : part > 1 ? (device.touch ? '左手滑動走路，在車上往前推是油門。右手滑動看旁邊，黃色按鈕是動作。' : 'W A S D 走路，在車上 W 是油門。拖曳滑鼠看旁邊，空白鍵是動作。') : device.touch ? '左手拇指按住滑動：往前是油門，往後倒車，左右轉彎。右手滑動看旁邊。' : 'W 油門、S 倒車、A D 轉彎，方向鍵也可以，R 回到溪邊。按住滑鼠拖曳看旁邊。'; $('.go').focus({ preventScroll: true }); }
-  const seen = n => { try { return localStorage.getItem('ludeng-' + n) === '1'; } catch { return false; } }, reached = n => { try { localStorage.setItem('ludeng-' + n, '1'); } catch { /* only a shortcut */ } };
+  const save = P.createSave(GAME), seen = n => save.get(n, false), reached = n => save.set(n, true);
   let sayTimer = 0, idle = 0;
   function say(text, warn = false, sec = 4.2, who = '前車') { if (!text) { $('#say').className = ''; sayTimer = 0; return; } $('#say b').textContent = warn ? '危險' : who; $('#say span').textContent = text; $('#say').className = warn ? 'on warn' : 'on'; sayTimer = sec; if (!warn && (who === '前車' || who === '後車')) sound.radio(); }
   const once = (key, ...a) => { if (!said.has(key)) { said.add(key); say(...a); } };
@@ -91,10 +91,10 @@
   // --- level 1-2
   const sink = createSink({ THREE, scene, camera, mist, lead, mine, water, spray, sound, say, look, rocks, glow, onEnd() { mode = 'end2'; panel('end2'); }, onLost() { mode = 'under'; panel('under'); },
     ui: { touch: () => device.touch, act: setAct, veil(v, b) { $('#veil').style.opacity = v.toFixed(2); $('#black').style.opacity = b.toFixed(2); } } });
-  const later = Promise.all(World.LATER.map(async n => { m[n] = await models.load(n); })).then(() => { sink.build(m); renderer.compile(scene, camera); });
+  const later = Promise.all(World.LATER.map(async n => { m[n] = await models.load(n); })).then(() => { sink.build(m); });
   async function toPart2() {
     reached('1-2');
-    $('#black').style.opacity = 1; panel(); $('#hud').classList.add('foot'); try { await later; } catch (e) { console.error(e); $('#black').style.opacity = 0; mode = 'end'; TEXT.end.p = '下一關載不到，可能斷線了。重新整理再試一次。'; panel('end'); return; }
+    $('#black').style.opacity = 1; panel(); $('#hud').classList.add('foot'); try { await later; await warmup.run(); } catch (e) { console.error(e); $('#black').style.opacity = 0; mode = 'end'; TEXT.end.p = '下一關載不到，可能斷線了。重新整理再試一次。'; panel('end'); return; }
     part = 2; mode = 'drive'; thumb(); mine.outside(true); scene.add(camera); spray.clear(); lost = 0;
     for (const [o, v, b, sh, x, z, yaw] of [[him, lead, body.a, shade[0], -9.5, 257, .5], [me, mine, body.b, shade[1], -17, 254, .15]]) { Object.assign(o, { x, z, yaw, v: 0, steer: 0 }); Object.assign(b, { vy: 0, vp: 0, vr: 0, fresh: true }); settle(o, b, v, sh, 1 / 60); }
     him.s = 0; sink.begin();
@@ -204,14 +204,16 @@
   function resize() { const { width: w, height: h } = device; renderer.setPixelRatio(Math.min(devicePixelRatio, [2, 1.35, 1][level])); renderer.setSize(w, h, false); camera.aspect = device.aspect; camera.fov = device.fov({ across: 75.63, min: 60, max: 80 }); camera.updateProjectionMatrix(); spray.u.uH.value = renderer.domElement.height; }
   const quality = P.createQuality({ storageKey: 'stream-quality', apply(l) { level = l; rain.mesh.geometry.setDrawRange(0, [2200, 1400, 800][l]); resize(); } });
   begin(-1); D.stepLead(him, me, 0, false); show(1 / 60);
-  for (const g of zones.values()) g.visible = true; renderer.compile(scene, camera); resize();
-  let last = null, pool = 0;
-  function frame(ms) {
-    requestAnimationFrame(frame); const dt = last === null ? 0 : Math.min(.05, Math.max(0, (ms - last) / 1000)); last = ms;
-    if (mode === 'drive' && pause.paused || document.hidden) return;
-    pool += dt; while (pool >= 1 / 60) { step(1 / 60); pool -= 1 / 60; } show(dt); quality.tick(ms); renderer.render(scene, camera);
-  }
-  if (q.has('test')) window.test = { sink, sand, toPart3, input, toPart2, toPart1, clock: () => clock, me, him, step, show, begin, press, models, renderer, scene, camera, rocks, look, body, say, get mode() { return mode; }, get lost() { return lost; }, set lost(v) { lost = v; }, set bot(f) { G_bot = f; }, draw() { renderer.render(scene, camera); return renderer.info.render; } }; else requestAnimationFrame(frame);
+  resize();
+  const warmup = P.createWarmup(THREE, { renderer, scene, camera }); sand.build(); await warmup.run();   // still behind the loading screen; what level 1-2 adds is done in toPart2, behind the black
+  const timing = q.has('info') ? P.createTiming({ title: '路燈', renderer, label: () => mode === 'drive' ? '1-' + part : mode, extra: () => `畫質 ${level}` }) : null;   // ?info: why it stutters on this phone, see the pause screen
+  const part_ = (name, work) => (timing ? timing.part(name, work) : work());
+  const loop = P.createLoop({ longest: .05, paused: () => mode === 'drive' && pause.paused || document.hidden,
+    update(dt) { part_('遊戲', () => step(dt)); },
+    draw(dt, _, ms) { part_('擺放', () => show(dt)); quality.tick(ms); part_('繪圖', () => renderer.render(scene, camera)); } });
+  if (timing) { const turn = ms => { requestAnimationFrame(turn); if (!(mode === 'drive' && pause.paused)) timing.frame(ms); }; requestAnimationFrame(turn);
+    const b = $('#perf'); b.hidden = false; b.onclick = async () => { b.textContent = await P.copyText(timing.text()) ? '已複製' : '複製失敗'; setTimeout(() => { b.textContent = '複製效能紀錄'; }, 2000); }; }
+  if (q.has('test')) window.test = { sink, sand, toPart3, input, toPart2, toPart1, clock: () => clock, me, him, step, show, begin, press, models, renderer, scene, camera, rocks, look, body, say, get mode() { return mode; }, get lost() { return lost; }, set lost(v) { lost = v; }, set bot(f) { G_bot = f; }, draw() { renderer.render(scene, camera); return renderer.info.render; } }; else loop.start();
   show(1 / 60); renderer.render(scene, camera); loading.done(); panel('start');
   if (q.has('info')) later.finally(() => { $('#text').textContent = `模型：R2 ${models.count.r2} 個，內建 ${models.count.local} 個`; });   // ?info shows where the models came from
 })();

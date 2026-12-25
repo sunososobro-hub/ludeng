@@ -1,4 +1,4 @@
-/* partmoor 0.4.0 screen | Apache-2.0 | https://github.com/sunososobro-hub/partmoor | built from src/, do not edit */
+/* partmoor 0.5.0 screen | Apache-2.0 | https://github.com/sunososobro-hub/partmoor | built from src/, do not edit */
 (() => {
 'use strict';
 /* Computer or phone, upright or sideways: one place that knows, and tells the game when it changes.
@@ -50,5 +50,5 @@ function createScreen({ onChange, settleMs = [120, 400] } = {}) {
 
 const P = globalThis.Partmoor ??= { parts: {} };
 Object.assign(P, { fitFov, createScreen });
-P.parts.screen = '0.4.0';
+P.parts.screen = '0.5.0';
 })();
