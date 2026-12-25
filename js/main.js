@@ -23,7 +23,7 @@
   const models = await World.openModels(THREE, { game: GAME, base: q.get('models') || undefined }), m = {}, pics = new THREE.TextureLoader();
   const picture = f => new Promise((ok, bad) => pics.load('models/base/textures/ground/' + f, t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; ok(t); }, undefined, bad)), tex = {};
   try {
-    await Promise.all([...Object.keys(World.FILES).map(async n => { m[n] = await models.load(n); }), picture('gravel_1024_c.webp').then(t => { t.encoding = THREE.sRGBEncoding; tex.c = t; }), picture('gravel_1024_n.webp').then(t => { tex.n = t; })]);
+    await Promise.all([...Object.keys(World.FILES).filter(n => !World.LATER.includes(n)).map(async n => { m[n] = await models.load(n); }), picture('gravel_1024_c.webp').then(t => { t.encoding = THREE.sRGBEncoding; tex.c = t; }), picture('gravel_1024_n.webp').then(t => { tex.n = t; })]);
   } catch (e) { console.error(e); loading.fail(); return; }
   loading.step('build'); await new Promise(r => setTimeout(r, 30));
 
@@ -46,7 +46,7 @@
 
   // --- state
   const me = D.createPlayer(), him = D.createLead(), sound = createSound(), pause = P.createPause({ audio: () => sound.context, onChange: p => { if (p && mode === 'drive') panel('pause'); } });
-  let level = 0, mode = 'start', time = 0, lost = 0, tries = 0, crossing = -1, stallT = 0, splash = 0, look = { x: 0, y: 0, idle: 9 }, shake = 0, wetBefore = false, zoneShown = '';
+  let part = 1, level = 0, mode = 'start', time = 0, lost = 0, tries = 0, crossing = -1, stallT = 0, splash = 0, look = { x: 0, y: 0, idle: 9, dx: 0, dy: 0 }, shake = 0, wetBefore = false, zoneShown = '';
   const said = new Set(), body = { a: { y: 0, p: 0, r: 0, vy: 0, vp: 0, vr: 0 }, b: { y: 0, p: 0, r: 0, vy: 0, vp: 0, vr: 0 } };
 
   // --- words
@@ -54,33 +54,53 @@
     start: { h: '跟緊前車，別開進深水', p: '黃色越野車認得路，水面看不出深淺，照它開過的地方走。跟丟了會起霧。', go: '出發', keys: 1 },
     stall: { h: '熄火了', p: '開進深水，引擎淹了。照前車開過的地方走。', go: '再過一次' },
     pause: { h: '暫停', p: '', go: '繼續', keys: 1 },
-    end: { h: '過溪了', p: '', go: '再開一次' } };
+    end: { h: '過溪了', p: '', go: '下車' },
+    under: { h: '沒抓到', p: '繩子從旁邊下來。轉頭找黃色的，看著它再抓。', go: '再一次' },
+    end2: { h: '上岸了', p: '要不是那條繩子，先沉下去的會是你。', go: '從頭再來' } };
   let touch = matchMedia('(pointer:coarse)').matches;
-  function panel(name) { const t = TEXT[name]; $('#panel').hidden = !t; $('#hud').classList.toggle('on', !t); if (!t) return; $('#panel h1').textContent = t.h; $('#text').textContent = t.p; $('#text').hidden = !t.p; $('.go').textContent = t.go; $('#back').hidden = name !== 'pause';
+  function panel(name) { const t = TEXT[name]; $('#panel').hidden = !t; $('#hud').classList.toggle('on', !t); if (!t) return; $('#panel h1').textContent = t.h; $('#text').textContent = t.p; $('#text').hidden = !t.p; $('.go').textContent = t.go; $('#back').hidden = name !== 'pause' || part === 2; $('#skip').hidden = name !== 'start' || !seen2(); if (part === 2 && t.keys) $('#keys').textContent = touch ? '左手滑動走路，右手滑動看旁邊，黃色按鈕是動作。' : 'W A S D 走路，拖曳滑鼠看旁邊，空白鍵是動作。';
     $('#keys').textContent = !t.keys ? '' : touch ? '左手拇指按住滑動：往前是油門，往後倒車，左右轉彎。右手滑動看旁邊。' : 'W 油門、S 倒車、A D 轉彎，方向鍵也可以，R 回到溪邊。按住滑鼠拖曳看旁邊。'; $('.go').focus({ preventScroll: true }); }
+  const seen2 = () => { try { return localStorage.getItem('ludeng-1-2') === '1'; } catch { return false; } };
   let sayTimer = 0, idle = 0;
-  function say(text, warn = false, sec = 4.2) { $('#say b').textContent = warn ? '危險' : '前車'; $('#say span').textContent = text; $('#say').className = warn ? 'on warn' : 'on'; sayTimer = sec; if (!warn) sound.radio(); }
+  function say(text, warn = false, sec = 4.2, who = '前車') { if (!text) { $('#say').className = ''; sayTimer = 0; return; } $('#say b').textContent = warn ? '危險' : who; $('#say span').textContent = text; $('#say').className = warn ? 'on warn' : 'on'; sayTimer = sec; if (!warn && (who === '前車' || who === '後車')) sound.radio(); }
   const once = (key, ...a) => { if (!said.has(key)) { said.add(key); say(...a); } };
 
   function begin(n) { crossing = n; D.restart(me, him, n); lost = 0; stallT = 0; splash = 0; look.x = look.y = 0; spray.clear(); for (const k of ['a', 'b']) Object.assign(body[k], { vy: 0, vp: 0, vr: 0, fresh: true }); for (const k of [...said]) if (/^(deep|lost)/.test(k)) said.delete(k); }
   function press() {
     sound.start();
     if (mode === 'drive' && pause.paused) { pause.resume(); panel(); return; }
+    if (mode === 'end') { toPart2(); return; }
+    if (mode === 'under') { mode = 'drive'; sink.again(); panel(); return; }
+    if (mode === 'end2') toPart1();
     if (mode === 'stall') { mode = 'drive'; begin(crossing); say('慢慢來，看我車尾。'); }
-    else if (mode === 'start' || mode === 'end') { mode = 'drive'; said.clear(); tries = 0; time = 0; begin(-1); once('go', '水太濁，看不出深淺，跟著我的水痕走。'); }
+    else if (mode === 'start' || mode === 'end2') { mode = 'drive'; said.clear(); tries = 0; time = 0; begin(-1); once('go', '水太濁，看不出深淺，跟著我的水痕走。'); }
     panel();
   }
-  function goBack() { if (mode !== 'drive') return; sound.start(); if (pause.paused) pause.resume(); begin(crossing); idle = 0; panel(); say('好，從這裡再來。'); }
+  // --- level 1-2
+  const sink = createSink({ THREE, scene, camera, mist, lead, mine, water, spray, sound, say, look, rocks, glow, onEnd() { mode = 'end2'; panel('end2'); }, onLost() { mode = 'under'; panel('under'); },
+    ui: { touch: () => touch, act(t) { const b = $('#act'); if (b.textContent !== t) b.textContent = t; if (b.hidden !== !t) b.hidden = !t; }, veil(v, b) { $('#veil').style.opacity = v.toFixed(2); $('#black').style.opacity = b.toFixed(2); } } });
+  const later = Promise.all(World.LATER.map(async n => { m[n] = await models.load(n); })).then(() => { sink.build(m); });
+  async function toPart2() {
+    try { localStorage.setItem('ludeng-1-2', '1'); } catch { /* only a shortcut */ }
+    $('#black').style.opacity = 1; panel(); $('#hud').classList.add('foot'); try { await later; } catch (e) { console.error(e); $('#black').style.opacity = 0; mode = 'end'; TEXT.end.p = '下一關載不到，可能斷線了。重新整理再試一次。'; panel('end'); return; }
+    part = 2; mode = 'drive'; mine.outside(true); scene.add(camera); spray.clear(); lost = 0;
+    for (const [o, v, b, sh, x, z, yaw] of [[him, lead, body.a, shade[0], -9.5, 257, .5], [me, mine, body.b, shade[1], -17, 254, .15]]) { Object.assign(o, { x, z, yaw, v: 0, steer: 0 }); Object.assign(b, { vy: 0, vp: 0, vr: 0, fresh: true }); settle(o, b, v, sh, 1 / 60); }
+    him.s = 0; sink.begin();
+  }
+  function toPart1() { part = 1; sink.hide(); sound.muffle(0); mine.outside(false); seat.add(camera); $('#veil').style.opacity = $('#black').style.opacity = 0; $('#hud').classList.remove('foot'); $('#act').hidden = true; }
+  $('#skip').onclick = () => { sound.start(); toPart2(); }; $('#act').onpointerdown = e => { e.preventDefault(); if (mode === 'drive' && !pause.paused) sink.act(); };
+  addEventListener('keydown', e => { if (part === 2 && mode === 'drive' && !pause.paused && !e.repeat && (e.code === 'Space' || e.code === 'KeyE')) { e.preventDefault(); sink.act(); } });
+  function goBack() { if (mode !== 'drive' || part === 2) return; sound.start(); if (pause.paused) pause.resume(); begin(crossing); idle = 0; panel(); say('好，從這裡再來。'); }
   $('#back').onclick = goBack; $('.go').onclick = press; $('#pause').onclick = () => pause.add('menu');
   addEventListener('blur', () => { if (!touch && mode === 'drive' && !q.has('test')) pause.add('blur'); });   // keys go elsewhere now: say so instead of ignoring them
   addEventListener('keydown', e => { if (e.code === 'KeyR' && !e.ctrlKey && !e.metaKey) goBack(); else if (e.code === 'Escape' || e.code === 'KeyP') { if (mode !== 'drive') return; pause.paused ? press() : pause.add('menu'); } });
-  const input = P.createInput(canvas, { pointerLock: false, leftFrac: .5, touchLook: .004, mouseLook: .003, onTouch() { touch = true; }, onLook(dx, dy) { look.x = clamp(look.x - dx, -1.9, 1.9); look.y = clamp(look.y - dy, -.5, .45); look.idle = 0; } });
+  const input = P.createInput(canvas, { pointerLock: false, leftFrac: .5, touchLook: .004, mouseLook: .003, onTouch() { touch = true; }, onLook(dx, dy) { if (part === 2) { look.dx += dx; look.dy += dy; return; } look.x = clamp(look.x - dx, -1.9, 1.9); look.y = clamp(look.y - dy, -.5, .45); look.idle = 0; } });
 
   // --- placing a truck on the ground, on springs
   const bump = (x, z) => L.height(x, z) + L.noise(x * 1.7, z * 1.7) * .035 + L.noise(x * .8 + 5, z * .8) * .04;
   function settle(o, s, view, shadow, dt) {
     const f = [Math.sin(o.yaw), Math.cos(o.yaw)], at = (a, b) => bump(o.x + f[0] * b + f[1] * a, o.z + f[1] * b - f[0] * a), h = [at(.8, 1.2), at(-.8, 1.2), at(.8, -1.15), at(-.8, -1.15)];
-    const mean = (h[0] + h[1] + h[2] + h[3]) / 4, y = mean + Math.max(0, -mean - .8) * .6, p = -Math.atan((h[0] + h[1] - h[2] - h[3]) / 4.7), r = Math.atan((h[0] + h[2] - h[1] - h[3]) / 3.2);
+    const mean = (h[0] + h[1] + h[2] + h[3]) / 4, y = Math.max(-1.1, mean + Math.max(0, -mean - .8) * .6), p = -Math.atan((h[0] + h[1] - h[2] - h[3]) / 4.7), r = Math.atan((h[0] + h[2] - h[1] - h[3]) / 3.2);
     if (s.fresh || s.fresh === undefined) { Object.assign(s, { y, p, r, fresh: false }); }
     for (const [k, v, to] of [['y', 'vy', y], ['p', 'vp', p], ['r', 'vr', r]]) { s[v] += ((to - s[k]) * 95 - s[v] * 11) * dt; s[k] += s[v] * dt; }
     view.group.position.set(o.x, s.y, o.z); view.group.rotation.set(s.p, o.yaw, s.r);
@@ -94,6 +114,7 @@
   }
 
   function step(dt) {                                              // one fixed step of the game
+    if (part === 2) { if (mode === 'drive') sink.step(dt, input.move); return; }
     const mv = input.move, driving = mode === 'drive', drive = { turn: driving ? clamp(mv.x * 1.4, -1, 1) : 0, gas: driving ? clamp(mv.y * 1.4, -1, 1) : 0 };
     if (G_bot && driving) Object.assign(drive, G_bot(me, him));
     time += driving ? dt : 0; if (driving || mode === 'stall') D.stepPlayer(me, drive, dt, rocks, him); if (driving) D.stepLead(him, me, dt, time > .8 || crossing >= 0);
@@ -116,18 +137,31 @@
   let G_bot = null;
 
   const nGlass = new THREE.Vector3(0, .386, .923), nWheel = new THREE.Vector3(0, -.49, .87); let clock = 0;
+  const UNDER = { fog: new THREE.Color('#12302a'), near: .1, far: 9.5 }, DUSK = new THREE.Color('#93a0a2');
+  function ambience(eye, reach) {                                  // sky, rain, water and what is worth drawing around the eye
+    sky.position.copy(eye); rain.u.uC.value.copy(eye); rain.u.uT.value = clock; water.u.uT.value = clock;
+    for (const g of slopes.values()) g.visible = part === 2 || g.userData.z > eye.z - 62; for (const g of zones.values()) g.visible = part === 2 ? Math.abs(g.userData.z - eye.z) < 130 : g.userData.z > eye.z - 60 && g.userData.z < eye.z + reach;
+    if (sayTimer > 0 && (sayTimer -= ambience.dt) <= 0) $('#say').className = '';
+  }
+  function show2(dt) {
+    clock += dt; ambience.dt = dt; const where = sink.show(dt, clock), wet = where === 'water'; spray.step(dt); scene.fog.color.copy(wet ? UNDER.fog : DUSK); scene.fog.near = wet ? UNDER.near : 4; scene.fog.far = wet ? UNDER.far : 170 * mix(1, .8, level / 2);
+    sky.material.uniforms.a.value = scene.fog.color; sky.material.uniforms.k.value = 1; rain.mesh.visible = !wet; renderer.toneMappingExposure = wet ? .55 : .76;
+    const p = sink.state; water.u.uCarA.value.set(-12.5, 228, -1, 0); water.u.uCarB.value.set(p.x, -999, 0, 1); water.u.uWake.value.set(.35, 0); water.u.uTrailOn.value = 0;
+    for (const t of tails) t.material.opacity = .5; ambience(show.v.copy(camera.position), 130);
+  }
   function show(dt) {                                              // everything that is only for the eye
+    if (part === 2) { show2(dt); return; } ambience.dt = dt; if (!rain.mesh.visible || water.u.uTrailOn.value === 0) { rain.mesh.visible = true; water.u.uTrailOn.value = 1; }
+    scene.fog.color.copy(mist); sky.material.uniforms.a.value = mist; renderer.toneMappingExposure = .92;
     clock += dt; settle(him, body.a, lead, shade[0], dt); settle(me, body.b, mine, shade[1], dt); wheelsSpray(him, dt, 15); wheelsSpray(me, dt, 11); spray.step(dt);
     look.idle += dt; if (look.idle > .9 && Math.abs(me.v) > .6) { const k = Math.exp(-dt * 2.6); look.x *= k; look.y *= k; }
     const buzz = me.dead ? 0 : .0012 + Math.abs(me.v) * .0003; seat.rotation.set(0, Math.PI, 0); camera.rotation.set(-.10 + look.y - body.b.vp * .02 + (Math.random() - .5) * shake * .05, look.x - .05 + clamp(me.steer * .32, -.2, .2), -body.b.r * .25); camera.position.set((Math.random() - .5) * buzz, (Math.random() - .5) * buzz - body.b.vy * .018, 0);
     mine.steering_wheel.quaternion.setFromAxisAngle(nWheel, me.steer * 5); const wa = -W.wiperAngle(clock); const on = me.dead ? 0 : 1; if (on) { mine.wiper_l.quaternion.setFromAxisAngle(nGlass, wa); mine.wiper_r.quaternion.setFromAxisAngle(nGlass, wa); drops.u.uT.value = clock; } drops.u.uSplash.value = Math.min(1, splash);
     lead.tail.emissiveIntensity = him.waiting ? 3 : 1.4; const br = him.waiting ? 1 : .62; for (const t of tails) { t.scale.setScalar(.45 + him.gap * .016 + lost * .35); t.material.opacity = br * mix(.55, .8, lost); }
-    mine.group.updateMatrixWorld(true); const eye = camera.getWorldPosition(show.v); sky.position.copy(eye); rain.u.uC.value.copy(eye); rain.u.uT.value = clock; water.u.uT.value = clock;
+    mine.group.updateMatrixWorld(true); const eye = camera.getWorldPosition(show.v);
     water.u.uCarA.value.set(him.x, him.z, Math.sin(him.yaw), Math.cos(him.yaw)); water.u.uCarB.value.set(me.x, me.z, Math.sin(me.yaw), Math.cos(me.yaw)); for (let i = 0; i < 10; i++) { const w = L.wayAt(him.s - i * 2); water.u.uTrail.value[i].set(w.x, w.z); }
     water.u.uWake.value.set(Math.min(1, him.v * .3), Math.min(1, Math.abs(me.v) * .25));
     scene.fog.near = mix(FOG_CLEAR[0], FOG_LOST[0], lost); { const clear = FOG_CLEAR[1] * VIEW[level]; scene.fog.far = clear * Math.pow(FOG_LOST[1] / clear, lost); }; sky.material.uniforms.k.value = lost;
-    const reach = mix(REACH[level], 70, lost); for (const g of slopes.values()) g.visible = g.userData.z > eye.z - 62; for (const g of zones.values()) g.visible = g.userData.z > eye.z - 60 && g.userData.z < eye.z + reach;
-    if (sayTimer > 0 && (sayTimer -= dt) <= 0) $('#say').className = '';
+    ambience(eye, mix(REACH[level], 70, lost));
     const gm = Math.round(him.gap), key = gm + (him.gap > 21 ? 'f' : ''); if (key !== zoneShown) { zoneShown = key; $('#gap b').textContent = gm; $('#gap').className = him.gap > 21 ? 'far' : ''; }
     sound.update({ speed: Math.abs(me.v), gas: step.gas || 0, depth: me.depth, riffle: L.riffle(me.x, me.z), flood: me.flood, dead: me.dead || mode === 'end' && me.v < .1 });
   }
@@ -143,6 +177,6 @@
     if (mode === 'drive' && pause.paused || document.hidden) return;
     pool += dt; while (pool >= 1 / 60) { step(1 / 60); pool -= 1 / 60; } show(dt); quality.tick(ms); renderer.render(scene, camera);
   }
-  if (q.has('test')) window.test = { me, him, step, show, begin, press, models, renderer, scene, camera, rocks, look, body, say, get mode() { return mode; }, get lost() { return lost; }, set lost(v) { lost = v; }, set bot(f) { G_bot = f; }, draw() { renderer.render(scene, camera); return renderer.info.render; } }; else requestAnimationFrame(frame);
+  if (q.has('test')) window.test = { sink, toPart2, toPart1, clock: () => clock, me, him, step, show, begin, press, models, renderer, scene, camera, rocks, look, body, say, get mode() { return mode; }, get lost() { return lost; }, set lost(v) { lost = v; }, set bot(f) { G_bot = f; }, draw() { renderer.render(scene, camera); return renderer.info.render; } }; else requestAnimationFrame(frame);
   show(1 / 60); renderer.render(scene, camera); loading.done(); panel('start');
 })();

@@ -1,7 +1,7 @@
 /* Valley, plants, rocks and trucks. Models come from meshmoor: R2 first, then the copies in models/. */
 (function (G) {
   const L = G.Level, SHELF = 'styles/modern-realistic/';
-  const FILES = { offroad_body: 'vehicles', offroad_cockpit: 'vehicles', offroad_wheel_mid: 'vehicles', offroad_roof_rack_mid: 'vehicles', radio_mobile_mid: 'props' };
+  const FILES = { offroad_body: 'vehicles', offroad_cockpit: 'vehicles', offroad_wheel_mid: 'vehicles', offroad_roof_rack_mid: 'vehicles', pickup_body: 'vehicles', radio_mobile_mid: 'props' };
   for (const n of ['slate_bank_far', 'tree_broadleaf_tall_far', 'tree_broadleaf_wide_far', 'slate_cliff_far', 'slate_boulder_mid', 'slate_slab_mid', 'slate_shard_mid', 'slate_cliff_mid', 'forest_slope_mid', 'driftwood_mid', 'tree_broadleaf_tall_mid', 'tree_broadleaf_wide_mid', 'shrub_broadleaf_mid', 'silvergrass_mid']) FILES[n] = 'nature';
 
   /** game = this game's name in meshmoor's games/ folder; without one the newest models are used. */
@@ -33,7 +33,7 @@
   function plant(batch, zoneOf) {
     let seed = 11; const R = () => { seed = Math.imul(seed ^ seed >>> 15, 2246822519) + 0x9e3779b9 | 0; return ((seed ^ seed >>> 13) >>> 0) / 4294967296; }, rocks = [];
     const put = (name, x, z, y, k, turn = R() * 6.283, tint = 1) => batch.add(name, { parent: zoneOf(z), x, y, z, turn, scale: Array.isArray(k) ? k : [k, k, k], tint: Array.isArray(tint) ? tint : [tint, tint, tint] });
-    const roomy = (x, z, r) => Math.abs(x) < 24 && rocks.every(q => Math.hypot(q.x - x, q.z - z) > q.r + r + 5);   // a truck must fit between any two
+    const roomy = (x, z, r) => Math.abs(x) < 24 && L.KEEP_CLEAR.every(c => Math.hypot(c[0] - x, c[1] - z) > c[2]) && rocks.every(q => Math.hypot(q.x - x, q.z - z) > q.r + r + 5);   // a truck must fit between any two
     const clear = (x, z, m) => L.offWay(x, z) > m && L.DECOYS.every(l => L.offLine(x, z, l) > m - .8);
     for (let i = 0; i < 1500; i++) {                              // loose stones on the dry parts
       const x = (R() - .5) * 60, z = -25 + R() * 360, h = L.height(x, z); if (h < -.25 || h > 3 || !clear(x, z, 2)) continue;
@@ -70,10 +70,10 @@
     const out = { group: g, body, wheels, tail: seen.get('Taillight') };
     if (inside) {
       for (const n of ['cabin', 'windshield']) { const q = body.getObjectByName(n); if (q) q.visible = false; }
-      const c = m.offroad_cockpit; g.add(c); out.cockpit = c; for (const n of ['wiper_l', 'wiper_r', 'steering_wheel', 'mirror', 'glass']) out[n] = c.getObjectByName(n);
+      const c = m.offroad_cockpit; g.add(c); out.cockpit = c; out.outside = on => { c.visible = !on; for (const n of ['cabin', 'windshield']) { const q = body.getObjectByName(n); if (q) q.visible = on; } }; for (const n of ['wiper_l', 'wiper_r', 'steering_wheel', 'mirror', 'glass']) out[n] = c.getObjectByName(n);
       const r = m.radio_mobile_mid; r.position.set(-.02, 1.185, .36); r.rotation.y = Math.PI + .25; g.add(r); out.radio = r;
     } else { const k = m.offroad_roof_rack_mid; k.position.set(0, 1.846, -.68); g.add(k); }
     return out;
   }
-  G.World = { FILES, openModels, parts, ground, plant, truck };
+  G.World = { FILES, LATER: ['pickup_body'], openModels, parts, ground, plant, truck };
 })(globalThis);

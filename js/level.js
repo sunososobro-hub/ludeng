@@ -18,7 +18,8 @@
   // White water that leads nowhere: from the ford towards the bank, ending in a deep channel. [x0, z0, x1, z1]
   const DECOYS = [[8, 50, 2.5, 49.5], [-9, 135, -1.5, 135.5], [-4, 226, -10, 228.5]];
   // Every one of them ends in a hole. [x0, z0, x1, z1]
-  const HOLES = [[0.5, 51, 0.5, 55], [4, 133, 4, 138], [-14, 223, -14, 233]];
+  const HOLES = [[0.5, 51, 0.5, 55], [4, 133, 4, 138]];
+  const POOL = [-13.5, 224, -13.5, 232], KEEP_CLEAR = [[-14, 229, 9], [-17, 240, 6], [-13, 251, 9]];   // no big rocks or trees in these circles
   const GATES = [36, 84, 122, 162, 203, 254, 300];             // z where the yellow truck waits for you (dry ground)
   const CROSSINGS = [0, 2, 4];                                 // gates that stand right before the water
 
@@ -53,6 +54,8 @@
     if (h < bed) h = mix(h, bed, f);
     const hole = Math.min(...HOLES.map(l => offLine(x, z, l)));
     h = Math.min(h, mix(h, -1.35, (1 - smooth(1.6, 3.6, hole)) * smooth(3.4, 4.8, w) * (1 - smooth(0, .25, h))));
+    // Level 1-2 happens here: the third hole is over your head, with a steep edge.
+    const pool = offLine(x, z, POOL); h = Math.min(h, mix(h, -3.3, (1 - smooth(1.8, 5.2, pool)) * smooth(3.6, 5.4, w)));
     if (h > 0) h = mix(h, h * .8, 1 - smooth(2, 4, w));        // a slightly worn track on the dry parts
     const wall = Math.abs(x) - WALL - noise(z * .07, x > 0 ? 3 : 7) * 1.5;
     if (wall > 0) h = Math.min(15, h + Math.pow(wall, 1.5) * .42);
@@ -64,6 +67,6 @@
     const u = clamp(x - X0, 0, NX - 1.001), v = clamp(z - Z0, 0, NZ - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * NX + i;
     return (A[k] * (1 - a) + A[k + 1] * a) * (1 - b) + (A[k + NX] * (1 - a) + A[k + NX + 1] * a) * b;
   }
-  G.Level = { X0, Z0, NX, NZ, H, RIFFLE, WALL, SWING, FORD_HALF, GATES, CROSSINGS, DECOYS, way, wayLength, wayAt, wayYaw, sAtZ, offWay, offLine, riverX, riverSlope, noise, hash, clamp, smooth, mix,
+  G.Level = { X0, Z0, NX, NZ, H, RIFFLE, WALL, SWING, FORD_HALF, GATES, CROSSINGS, DECOYS, POOL, KEEP_CLEAR, way, wayLength, wayAt, wayYaw, sAtZ, offWay, offLine, riverX, riverSlope, noise, hash, clamp, smooth, mix,
     height: (x, z) => sample(H, x, z), riffle: (x, z) => sample(RIFFLE, x, z), depth: (x, z) => Math.max(0, -sample(H, x, z)) };
 })(globalThis);

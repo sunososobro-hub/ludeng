@@ -20,7 +20,7 @@
     const map = new THREE.DataTexture(d, L.NX, L.NZ, THREE.RGBAFormat); map.minFilter = map.magFilter = THREE.LinearFilter; map.needsUpdate = true;
     const uniforms = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uT: { value: 0 }, uCarA: { value: new THREE.Vector4(0, -999, 0, 1) }, uCarB: { value: new THREE.Vector4(0, -999, 0, 1) }, uWake: { value: new THREE.Vector2() }, uTrail: { value: Array.from({ length: 10 }, () => new THREE.Vector2(0, -999)) }, uTrailOn: { value: 1 }, uSky: { value: new THREE.Color('#c3cccd') }, uHill: { value: new THREE.Color('#39483c') } }]);
     uniforms.uMap = { value: map }; uniforms.uN = { value: noise };
-    const mat = new THREE.ShaderMaterial({ uniforms, fog: true, transparent: true, vertexShader: `
+    const mat = new THREE.ShaderMaterial({ uniforms, fog: true, transparent: true, side: THREE.DoubleSide, vertexShader: `
       #include <fog_pars_vertex>
       varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vec4 mvPosition=viewMatrix*w; gl_Position=projectionMatrix*mvPosition;
       #include <fog_vertex>
@@ -61,6 +61,7 @@
         F=max(F,smoothstep(.10,.0,abs(depth-.03))*.35*bub);
         F=clamp(F,0.,.96);
         vec3 c=mix(body,env,fr); a=max(a,fr); c=mix(c,vec3(.74,.79,.79)*(.72+.4*bub),F); a=max(a,F);
+        if(cameraPosition.y<vW.y){ float l=pow(clamp(slow2.b*.6+fast1.b*.6,0.,1.),2.); c=mix(vec3(.10,.22,.17),vec3(.50,.66,.58),l)*(.35+.9*exp(-dist*.28)); a=.98; }   // seen from below
         gl_FragColor=vec4(c,a*smoothstep(-.04,.05,depth));
         #include <tonemapping_fragment>
         #include <encodings_fragment>
