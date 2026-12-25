@@ -23,6 +23,7 @@
 - 改了關卡或開車手感：`node test/bots.js`。跟車要過得去，亂猜要熄火。
 - 改了 1-2：`PLAYWRIGHT=<playwright-core> node test/sink.mjs <輸出資料夾>`，機器人會從頭玩到尾。手機版加 `TOUCH=1 W=844 H=390`。
 - 改了 1-3：`node test/sand.js`（聽繩子的要出得來，亂踩的要陷到底），再跑 `test/dig.mjs`，用法跟 `sink.mjs` 一樣。
+- 改了手機操作：`node test/phone.mjs <輸出資料夾>`，用真的滑動和點擊玩 1-2、1-3，直拿橫拿都測。手機的抓取範圍、閉氣時間在 `js/sink.js` 的 `TOUCH`。
 - 改了石頭或地形：`node test/stuck.js`，車不能被夾死。
 - 改了畫面：`PLAYWRIGHT=<playwright-core> node test/shots.mjs <輸出資料夾>`；手機、按鍵、R2：`node test/play.mjs <輸出資料夾> <meshmoor 資料夾>`。
 
